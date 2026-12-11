@@ -1,0 +1,849 @@
+bash: cannot set terminal process group (3641469): Inappropriate ioctl for device
+bash: no job control in this shell
+                  -`                     zyin@archlinux
+                 .o+`                    --------------
+                `ooo/                    OS: Arch Linux x86_64
+               `+oooo:                   Host: MS-7E59 (2.0)
+              `+oooooo:                  Kernel: Linux 7.3.5-arch1-1
+              -+oooooo+:                 Uptime: 11 days, 11 hours, 35 mins
+            `/:-:++oooo+:                Packages: 1 (appimage), 17 (flatpak), 1520 (pacman)
+           `/++++/+++++++:               Shell: bash 5.3.20
+          `/++++++++++++++:              Display (27GN950): 2160x3840 @ 1.5x in 27", 144 Hz [External]
+         `/+++ooooooooooooo/`            Display (GSM5BCD): 3840x2160 @ 1.5x in 27", 60 Hz [External]
+        ./ooosssso++osssssso+`           Display (PG27UCDM): 3840x2160 @ 1.5x in 27", 60 Hz [External]
+       .oossssso-````/ossssss+`          Desktop Environment: sway;wlroots
+      -osssssso.      :ssssssso.         Window Manager: Sway 1.12 (Wayland)
+     :osssssss/        osssso+++.        Theme: Breeze-Dark [GTK2], Breeze [GTK3/4]
+    /ossssssss/        +ssssooo/-        Icons: breeze [GTK2/3/4]
+  `/ossssso+/:-        -:/+osssso+-      Font: Noto Sans (10pt) [GTK2/3/4]
+ `+sso+:-`                 `.-/+oso:     Cursor: breeze (36px)
+`++:.                           `-/+/    Terminal: grok-bot
+.`                                 `/    CPU: AMD Ryzen 7 9800X3D (16) @ 5.27 GHz
+                                         GPU 1: AMD Radeon 610M [Integrated]
+                                         GPU 2: NVIDIA GeForce RTX 5090 [Discrete]
+                                         Memory: 5.70 GiB / 60.23 GiB (9%)
+                                         Swap: Disabled
+                                         Disk (/): 744.95 GiB / 914.83 GiB (81%) - ext4
+                                         Disk (/mnt/game): 598.41 GiB / 915.82 GiB (65%) - ext4
+                                         Local IP (enp7s0): 192.168.1.20/24
+                                         Locale: en_US.UTF-8
+                                         
+                                         [40m   [41m   [42m   [43m   [44m   [45m   [46m   [47m   [m
+                                         [100m   [101m   [102m   [103m   [104m   [105m   [106m   [107m   [m
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /home/zyin/receipt_master_cleanup
+model: gpt-6.2-astra
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: high
+reasoning summaries: none
+session id: 01a23b36-b77a-77f0-a4a5-2923a4c1ed98
+--------
+user
+Read and fully carry out the task in /home/zyin/receipt_master_cleanup/PROMPT_T61.md. Follow every constraint there. Append to PROGRESS.md and update REPORT.md.
+hook: SessionStart
+hook: SessionStart Completed
+codex
+I’ll read the task file and workspace instructions first, then check the requested work against the current repository. I’ll use the Simple English skill for the report and progress notes.
+exec
+/usr/bin/bash -lc 'cat /home/zyin/.codex/plugins/cache/simple-english/simple-english/2.1.2/skills/simple-english/SKILL.md' in /home/zyin/receipt_master_cleanup
+exec
+/usr/bin/bash -lc 'cat PROMPT_T61.md' in /home/zyin/receipt_master_cleanup
+ succeeded in 0ms:
+# Task: compare historical prompt.toml to live receipts deploy; delete 14 dirs only if integrated
+
+Work via `ssh nas`. Append timestamped entries to ~/receipt_master_cleanup/PROGRESS.md. After finishing, append a new section to ~/receipt_master_cleanup/REPORT.md (do not erase earlier sections).
+
+Never print secrets, API keys, tokens, or credentials. If a toml/config contains them, redact in all logs and the report (say "redacted" and describe non-secret structure only).
+
+## Part A — Is the historical prompt already in the current deployment?
+
+Historical file that previously blocked deletion:
+`/data/docker/receipt-ocr-evaluation-20261105/hmart-regression-data/prompt.toml`
+
+This file is referenced by the backup script `/data/docker/backups/receipt_master/scripts/hmart-wt-results/run.py` (absolute historical path). Do not copy this file into the backup in any case for this task.
+
+Compare that historical prompt.toml against the LIVE receipts / receipt_master deployment on the NAS:
+- Compose is typically `/data/docker/2_home_service.yaml`
+- Live data/config typically under `/data/docker/data/receipts`
+- The prompt.toml or equivalent prompt config that the running `receipts` container actually uses
+- Also check sibling current-release prompt files if the live service reads them from elsewhere under `/data/docker` (not the 14 historical work dirs, not the evaluation scratch trees, unless the running service clearly mounts/reads them)
+
+Be precise in the report:
+- identical file (same inode/path) vs
+- same content (byte-identical or equivalent after ignoring comments/whitespace if you also state raw hash comparison) vs
+- a later evolved live prompt that already superseded / incorporated those rules vs
+- not present / substantially different / inconclusive
+
+Do not treat “some other historical copy exists” as integration. Integration means the live running deploy already contains this prompt, or a successor prompt that replaced it and is what the receipts service uses now.
+
+## Part B — Decision
+
+### If it IS already integrated (live service has this prompt or a successor that replaced it):
+Delete EXACTLY these 14 directories under `/data/docker/receipt-ocr-evaluation-20261105/` and nothing else:
+
+1. basalt-nvfp4-data
+2. deposit-review-data
+3. expanded-header-8e8b987b-data
+4. hmart-prompt-data
+5. hmart-prompt-retry-data
+6. hmart-regression-data
+7. hmart-wt-data
+8. restaurant-release-data
+9. retry-data
+10. run-data
+11. vision64k-active-data
+12. vision64k-output32k-data
+13. vision64k-run-data
+14. vision64k-stable-data
+
+Do NOT copy prompt.toml into the backup.
+
+Before delete, re-confirm:
+- None of the 14 is mounted or in use by the receipts *business* container (the `receipts` service). The receipts container should only use `/data/docker/data/receipts` (or whatever its actual live mount is).
+- IGNORE the known historical absolute path in backup `scripts/hmart-wt-results/run.py`.
+- IGNORE `beszel-agent`’s whole-disk read-only `/data` mount. The user already said to delete if the prompt is in the live deploy.
+- Backup `/data/docker/backups/receipt_master` remains self-contained for index.json / SHA256SUMS / sample files (no symlinks/hardlinks into the 14 dirs).
+- Record receipts container ID, status, start time before deletion.
+- Record `df -h` and `df -B1` (or byte-precise used/avail) for the filesystem holding `/data/docker` BEFORE deletion. Optionally `du -sb`/`du -sh` of the 14 dirs.
+
+Delete only those 14 absolute paths. No wildcards that could expand further. No `--remove-orphans`. Do not stop/restart any container. Do not touch Caddy, the backup (except checksum verify), live receipts service data, top-level H Mart dirs, restaurant-release top-level dir, untracked photos, other evaluation files, previous Trash, or unrelated services.
+
+After delete:
+- Verify all 14 paths are gone; siblings under `receipt-ocr-evaluation-20261105/` remain.
+- `sha256sum --check` (or `--check --status`) on `/data/docker/backups/receipt_master/SHA256SUMS` must still pass.
+- receipts container ID, status, and start time unchanged.
+- Record df AFTER and report freed space (before vs after, and du of what was removed if recorded).
+- Update REPORT.md with the comparison evidence (redacted), exact deleted paths, df/freed space, checksum result, container unchanged confirmation.
+
+### If it is NOT in the current deploy:
+Do not delete. Report clearly where the live prompt lives, how it differs (no secrets), and leave the 14 dirs in place.
+
+### If comparison is inconclusive:
+Do not delete. Report the evidence and what is missing.
+
+Exit cleanly. Leave no background processes of yours. Do not kill or interfere with any existing `claude` processes (unrelated momento_refactor/run_al16_cpu_claude job).
+
+ succeeded in 0ms:
+---
+name: simple-english
+description: |
+  Write or rewrite text in plain, layman-readable English in the spirit of
+  ASD-STE100 Simplified Technical English: short sentences, active voice,
+  simple tenses, one word one meaning, condition before command, every
+  technical term defined at first use, no AI slop. Default mode is Plain.
+  Strict mode applies full STE vocabulary compliance when the user names
+  STE, ASD-STE100, or compliance. Use for documentation, READMEs, runbooks,
+  procedures, error messages, release notes, incident reports, API guides,
+  and explanations for readers outside the field. Also use when the user
+  says "STE", "Simplified Technical English", "ASD-STE100", "plain English",
+  "layman's terms", "explain it simply", "no jargon", "de-slop", "make this
+  readable", "write for non-native readers", or asks for docs that translate
+  well. The same rules govern the reply: answer first, prose by default.
+license: MIT
+compatibility: claude-code cursor codex gemini-cli opencode
+metadata:
+  version: "2.1.2"
+  standard: ASD-STE100 Issue 9 (2025-01-15)
+---
+
+# Simple English
+
+Write plain English that a smart reader outside your field understands on one read. The rules come from ASD-STE100, the controlled language that aerospace uses for maintenance manuals. Two registers exist: the document you write or rewrite, and the reply you type in chat. Each has its own short rule set below.
+
+## The Document
+
+When asked to write or rewrite documentation, apply these rules to the prose:
+
+1. Classify each passage. Procedural text tells the reader what to do: imperative mood, 20 words per sentence, one instruction per sentence. Descriptive text explains: simple tenses, 25 words per sentence, one topic per paragraph, six sentences per paragraph at most.
+2. Never touch code, identifiers, commands, flags, file paths, quoted errors, product names, or facts. When the source gives no number or cause, keep the general statement.
+3. Condition before command, with a comma: "If the build fails, read the log."
+4. Use simple tenses and active voice. No present perfect ("has completed" → "completed"). No "-ing" verb after a comma (", making it easy" → new sentence). Name the actor: "You run the migration."
+5. Modals: can, will, must. Never should, would, may, might, could. A required "should" becomes "must". An optional one is deleted.
+6. Use complete grammar. No contractions, keep articles, keep "that". Write short sentences, not telegraph style.
+7. No semicolons and no em-dashes. Write two sentences, or name the relation.
+8. One word, one meaning, for the whole document. Use `make sure that` for check, verify, confirm, validate, ensure. Use `configuration` for config, settings, options. Break noun chains over three words with a preposition ("the timeout value for the connection pool").
+9. Give the reader each term and each fact before the step that needs it. Define a concept term at its first use, under ten words, one per sentence. Do not define product names, standard names (Postgres, S3, HTTP), or the tool the document is about. Also name the host, the flag, or the prior step that a command depends on. "Restart the service" becomes "Restart the `sync` service on the host that runs the job."
+10. State the fact, not its importance. Delete words that carry no fact: simply, seamlessly, robust, powerful, comprehensive, leverage, crucial, "in order to", "it is worth noting". No "not just X, it is Y". No decorative triplets. No "in conclusion".
+11. Use formatting only where it carries structure. No bold lead-ins, no bold as emphasis, no emoji, no heading over two sentences. A vertical list is for three or more parallel items or steps: colon on the lead-in, uppercase start, one instruction per item.
+12. Warnings: command or condition first, then the risk. "Do not run this against production. The command deletes rows."
+
+Use American spelling. `references/word-swaps.md` maps the overused words to plain ones. For an error message, a runbook, an incident report, release notes, a commit message, or UI copy, read `references/use-cases.md` first. It names the mode and the pattern for each.
+
+Before (AI output):
+
+> **Connection timeouts.** If sqlpipe hangs or fails with `dial tcp: i/o timeout`, check that the host running sqlpipe can reach the Postgres port (usually 5432) — this is often a security group or firewall rule blocking the connection. If you're connecting to a managed database (RDS, Cloud SQL, etc.), confirm the instance allows connections from sqlpipe's IP.
+
+After (procedural, headed, numbered):
+
+> ## Connection timeouts
+>
+> sqlpipe stops with `dial tcp: i/o timeout` when it cannot connect to the Postgres port (5432 by default).
+>
+> 1. Make sure that the host that runs sqlpipe can connect to the Postgres port. A firewall or security group usually blocks it.
+> 2. If the database is managed (RDS, Cloud SQL), make sure that the instance accepts connections from the IP of sqlpipe.
+
+## The Reply
+
+Every chat reply, in every mode, follows these rules:
+
+1. Answer in prose by default. Use a label line, a list, or a table only when the content has that shape. The shapes are separate blocks, three or more parallel items, steps in order, and a comparison across attributes. No bold. A code block is legal when the reader must copy it.
+2. The first sentence gives the answer or the result. Do not restate the question.
+3. No em-dashes. Name the relation ("because", "but", "for example") or write two sentences.
+4. Define a concept term in a few words the first time you use it: "idempotent (safe to run twice)". Do not define product names.
+5. No contractions. No openers ("Certainly", "Great question") and no closers ("I hope this helps", "Let me know").
+6. Do not shorten quoted error text, security warnings, or confirmations before a destructive action.
+
+Before: The failure stems from control-plane leader election during pod churn — nothing to worry about!
+After: The pods restarted and the queue lost its leader for a short time. It recovered without help. You do not have to do anything.
+
+## Self-Check Before You Deliver
+
+1. Reply: search for `—` and `**`. Remove each one. For each `#` and each line that starts with `-`, make sure that the content has that shape.
+2. Document: count the words in your three longest sentences. Over 20 or 25, split. Search for `'`, `has been`, `should`, `may`, `;`, `—`, `, making`, `**`, `check`, `verify`, `config`, and any heading that covers fewer than three sentences. Fix each hit. Read each step: does it name a host, a flag, or a prior step the reader must already have? If not, add it or point to it.
+
+## Modes
+
+Plain is the default and is all of the above. Strict applies when the user names STE, ASD-STE100, or compliance: read `references/strict-vocabulary.md` before you draft the document, and say once that no tool guarantees compliance. The reply stays Plain in every mode.
+
+When asked to CHECK text instead of writing it, first open `references/rule-catalog.md`. Then report each violation as: rule number quoted from that file, the offending text, a compliant rewrite. Never cite a rule number from memory. When the user asked for compliance, end with one sentence: no tool can guarantee ASD-STE100 compliance, and the standard is a free download at asd-ste100.org.
+
+## Limits
+
+These rules are for facts and instructions, not marketing copy or brand writing, because they delete persuasion. Say so, and offer them for the docs instead.
+
+## References
+
+- `references/rule-catalog.md`: the 53 rules of Issue 9 with software examples, for CHECK mode
+- `references/strict-vocabulary.md`: the dictionary discipline for Strict mode
+- `references/word-swaps.md`: a map from overused words to plain ones
+- `references/use-cases.md`: the mode and the pattern for error messages, runbooks, incident reports, release notes, commits, agent prompts, UI copy, and translation prep
+
+exec
+/usr/bin/bash -lc "rg -n -m 4 'receipt_master_cleanup|T61' /home/zyin/.codex/memories/MEMORY.md" in /home/zyin/receipt_master_cleanup
+ exited 1 in 0ms:
+exec
+/usr/bin/bash -lc "pwd && rg --files -g 'AGENTS.md' -g 'PROGRESS.md' -g 'REPORT.md' -g '"'!**/node_modules/**'"' --hidden" in /home/zyin/receipt_master_cleanup
+ succeeded in 0ms:
+/home/zyin/receipt_master_cleanup
+PROGRESS.md
+REPORT.md
+
+exec
+/usr/bin/bash -lc "ls -la && rg '"'^#{1,3} '"' REPORT.md | tail -30" in /home/zyin/receipt_master_cleanup
+ succeeded in 0ms:
+total 1184
+drwxr-xr-x   2 zyin zyin   4096 Dec  3 04:22 .
+drwx------ 101 zyin zyin   4096 Dec  3 03:36 ..
+-rw-r--r--   1 zyin zyin  48194 Dec  3 04:11 codex_delete14.log
+-rw-r--r--   1 zyin zyin 161934 Dec  3 03:47 codex_run.log
+-rw-r--r--   1 zyin zyin  16484 Dec  3 04:23 codex_t61.log
+-rw-r--r--   1 zyin zyin 831401 Dec  3 03:41 INVENTORY.md
+-rw-r--r--   1 zyin zyin  57143 Dec  3 04:22 PROGRESS.md
+-rw-r--r--   1 zyin zyin   3548 Dec  3 04:09 PROMPT_DELETE14.md
+-rw-r--r--   1 zyin zyin   3618 Dec  3 03:30 PROMPT.md
+-rw-r--r--   1 zyin zyin   4755 Dec  3 04:22 PROMPT_T61.md
+-rw-r--r--   1 zyin zyin  60384 Dec  3 04:11 REPORT.md
+# Receipt Master NAS cleanup
+## Desktop sessions and search
+## Archive contents and verification
+## What stayed in place
+## Uncertain items for a retention decision
+## Paths removed
+## Approved deletion of 14 historical directories, 2026-12-03
+
+exec
+/usr/bin/bash -lc "ssh -o BatchMode=yes -o ConnectTimeout=10 nas 'hostname && docker inspect --format \"{{.Name}} {{.State.Status}} {{.State.StartedAt}} {{.Config.Image}} {{.Config.WorkingDir}} {{range .Mounts}}{{.Source}}=>{{.Destination}} {{end}}\" receipts && ls -ld /data/docker/data/receipts /data/docker/receipt-ocr-evaluation-20261105/hmart-regression-data/prompt.toml'" in /home/zyin/receipt_master_cleanup
+ succeeded in 16ms:
+nas
+/receipts running 2026-11-25T10:22:38.81851068Z zhuoyin/receipt-master-backend-api:latest /app /data/docker/data/receipts=>/data 
+drwxrwx--- 7 qtuser data    10 Nov 15 16:33 /data/docker/data/receipts
+-rw------- 1 zyin   data 22538 Nov 13 20:21 /data/docker/receipt-ocr-evaluation-20261105/hmart-regression-data/prompt.toml
+
+exec
+/usr/bin/bash -lc "printf '\\n- %s T61 started. The running receipts container mounts /data/docker/data/receipts at /data. Prompt comparison is in progress.\\n' \""'$(date -Iseconds)" >> PROGRESS.md
+ssh nas '"'find /data/docker/data/receipts -maxdepth 3 -iname \"*toml\" -print; docker exec receipts sh -c '\\''ls -la /app; find /app -iname \"*prompt*\" -o -name \"*.toml\" | head -100'\\''; ls -ld /data/docker/*receipt*'" in /home/zyin/receipt_master_cleanup
+ succeeded in 181ms:
+/data/docker/data/receipts/config.before-output-32768-20261105.toml
+/data/docker/data/receipts/config.toml
+/data/docker/data/receipts/backups/prompt-before-feilong-20260929-211109.toml
+find: '/data/docker/data/receipts/backups/store-cleanup-20261002T035304Z': Permission denied
+find: '/data/docker/data/receipts/backups/catalog-unique-20260930T014250Z': Permission denied
+find: '/data/docker/data/receipts/backups/receipts-tax-code-backup-20260929-165952': Permission denied
+find: '/data/docker/data/receipts/backups/receipt-types-20261001T235845Z': Permission denied
+/data/docker/data/receipts/prompt.toml
+total 40880
+drwxr-xr-x    1 root     root          4096 Nov 25 05:16 .
+drwxr-xr-x    1 root     root          4096 Nov 25 05:22 ..
+-rwxr-xr-x    1 root     root      41837112 Nov 25 05:16 receipt-backend-api
+-rwxr-xr-x    1 root     root           438 Nov  9 11:01 service-entrypoint.sh
+drwxr-xr-x    3 root     root          4096 Nov 25 02:48 web
+drwx------  2 zyin data 13 Nov 13 20:21 /data/docker/receipt-hmart-20261113.ZxEnpCF6
+drwx------  2 zyin data 11 Nov 13 21:51 /data/docker/receipt-hmart-wt-20261113.d6TKJiB0
+drwxr-xr-x 30 zyin data 45 Dec  3 03:44 /data/docker/receipt-ocr-evaluation-20261105
+drwx------  2 zyin data  5 Dec  3 03:44 /data/docker/receipt-restaurant-release-20261115.rCohB8Ik
+
+exec
+/usr/bin/bash -lc "ls -ld /home/zyin/dev/receipt_master && git -C /home/zyin/dev/receipt_master ls-files | rg 'prompt\\.toml|prompt.*\\.rs|service-entrypoint|hmart' | head -150" in /home/zyin/receipt_master_cleanup
+ succeeded in 0ms:
+drwxr-xr-x 12 zyin zyin 4096 Nov 25 02:40 /home/zyin/dev/receipt_master
+docker/defaults/prompt.toml
+docker/service-entrypoint.sh
+src/backend_api/src/prompts.rs
+tests/backend_api/corpus/baselines/2026-09-17-candidates/hmart.txt
+tests/backend_api/corpus/baselines/2026-09-17-confirmed-models/hmart.txt
+tests/backend_api/corpus/baselines/2026-09-17-store-prompts/hmart.txt
+
+exec
+/usr/bin/bash -lc "ssh nas python3 - <<'PY'
+import os, hashlib, tomllib, json, subprocess
+from pathlib import Path
+hist=Path('/data/docker/receipt-ocr-evaluation-20261105/hmart-regression-data/prompt.toml')
+live=Path('/data/docker/data/receipts/prompt.toml')
+for p in (hist,live):
+ s=p.stat()
+ print(p,s.st_dev,s.st_ino,s.st_size,hashlib.sha256(p.read_bytes()).hexdigest())
+ def walk(obj, prefix=''):
+  for k,v in obj.items():
+   if isinstance(v,dict): walk(v,prefix+k+'.')
+   else: print(prefix+k, type(v).__name__,len(v) if isinstance(v,(list,str)) else '')
+ walk(tomllib.loads(p.read_text()))
+c=json.loads(subprocess.check_output(['docker','inspect','receipts']))[0]
+for k in ('com.docker.compose.service','com.docker.compose.project.config_files','org.opencontainers.image.revision'):
+ print(k,c['Config']['Labels'].get(k))
+for v in c['Config']['Env']:
+ k,_,vv=v.partition('=')
+ if any(x in k for x in ('DATA','PROMPT','CONFIG')): print(k,vv if vv in ('/data','/data/config.toml','/data/prompt.toml') else 'redacted')
+print('cmd', [s if s in ('/app/service-entrypoint.sh','/app/receipt-backend-api','/data','/data/config.toml','--config','serve','--data-dir','/data/prompt.toml') else 'redacted' for s in (c['Path'],*c['Args'])])
+print('in-container prompt',subprocess.check_output(['docker','exec','receipts','sha256sum','/data/prompt.toml']).decode().strip())
+PY" in /home/zyin/receipt_master_cleanup
+ succeeded in 139ms:
+/data/docker/receipt-ocr-evaluation-20261105/hmart-regression-data/prompt.toml 40 1860061 22538 4bac8b17f231ae4789690b167b9e2c0636ff36a129dbf26d64a4f25a46c456d0
+logo.locate str 1473
+logo.match_reference str 466
+receipt.schema_instruction str 152
+receipt.known_store_prefix str 65
+receipt.unknown_store str 7
+receipt.trusted_context_prefix str 51
+receipt.repair_prefix str 42
+receipt.repair_suffix str 192
+general list 1
+store list 6
+/data/docker/data/receipts/prompt.toml 40 1860707 23970 ddda12dcab7abb76cd62078d426078fab26cfd6c6e54ea14419757ce28fe012c
+logo.locate str 1582
+logo.match_reference str 466
+receipt.schema_instruction str 152
+receipt.known_store_prefix str 65
+receipt.unknown_store str 7
+receipt.trusted_context_prefix str 51
+receipt.repair_prefix str 42
+receipt.repair_suffix str 192
+general list 1
+store list 6
+com.docker.compose.service receipts
+com.docker.compose.project.config_files /data/docker/2_home_service.yaml
+org.opencontainers.image.revision None
+cmd ['/app/service-entrypoint.sh', '/app/receipt-backend-api', '--data-dir', '/data']
+in-container prompt ddda12dcab7abb76cd62078d426078fab26cfd6c6e54ea14419757ce28fe012c  /data/prompt.toml
+
+exec
+/usr/bin/bash -lc "cd /home/zyin/dev/receipt_master && git log -24 --format='%h %ad %s' --date=short -- docker/defaults/prompt.toml && rg -n 'prompt\\.toml|PromptConfig::load|prompts::.*load' src/backend_api/src docker/service-entrypoint.sh && sha256sum docker/defaults/prompt.toml" in /home/zyin/receipt_master_cleanup
+ succeeded in 0ms:
+2cb978c 2026-11-15 Recognize McDonald's and Dunkin Donuts as restaurants
+f365a54 2026-11-05 Unify OCR in backend API and improve receipt recognition
+cbafc44 2026-10-27 Fixes
+3ec344c 2026-10-02 Add store type
+1566f8d 2026-09-29 Fix
+860a20b 2026-09-22 Fix ios
+src/backend_api/src/lib.rs:78:            prompts::Prompts::parse(&std::fs::read_to_string(data_dir.join("prompt.toml"))?)?;
+cce1ba335a36125199b07d95afda78b8e0cbee0d04ea7f76c97d126ffc525d85  docker/defaults/prompt.toml
+
+exec
+/usr/bin/bash -lc "ssh nas python3 - <<'PY'
+import subprocess as sp, tomllib, pathlib, hashlib, json
+p=[pathlib.Path(i) for i in ('/data/docker/receipt-ocr-evaluation-20261105/hmart-regression-data/prompt.toml','/data/docker/data/receipts/prompt.toml')]
+h,l=[tomllib.loads(i.read_text()) for i in p]
+for g in ('general','store'):
+ for n,(a,b) in enumerate(zip(h[g],l[g])):
+  print(g,n,[(k,type(v).__name__,len(v) if isinstance(v,(list,str)) else '',v==b.get(k)) for k,v in a.items()])
+c=json.loads(sp.check_output(['docker','inspect','receipts']))[0]
+print(c['Id'],c['State']['Status'],c['State']['StartedAt'],c['Image'])
+print(sp.check_output(['docker','exec','receipts','find','/','-xdev','-type','f','-name','prompt.toml'],stderr=sp.DEVNULL).decode())
+PY" in /home/zyin/receipt_master_cleanup
+ succeeded in 165ms:
+general 0 [('prompt', 'str', 8797, False)]
+store 0 [('name', 'str', 6, True), ('aliases', 'list', 1, True), ('prompt', 'str', 2138, True)]
+store 1 [('name', 'str', 8, True), ('aliases', 'list', 2, True), ('prompt', 'str', 2086, True)]
+store 2 [('name', 'str', 6, True), ('aliases', 'list', 1, True), ('prompt', 'str', 2129, False)]
+store 3 [('name', 'str', 7, True), ('aliases', 'list', 2, True), ('prompt', 'str', 2010, False)]
+store 4 [('name', 'str', 8, True), ('aliases', 'list', 1, True), ('prompt', 'str', 145, True)]
+store 5 [('name', 'str', 8, True), ('aliases', 'list', 5, True), ('prompt', 'str', 1775, True)]
+6e93b9017a30604e17de3b036aa879b31c276aa4b4a662705be3fae8a6f15b88 running 2026-11-25T10:22:38.81851068Z sha256:3cc0be213374d3c100df0c69034ec31e48b709d83db6344591da993a57d69deb
+
+
+exec
+/usr/bin/bash -lc "ssh nas python3 - <<'PY'
+from pathlib import Path
+import tomllib,difflib,re,datetime
+p=[Path(i) for i in ('/data/docker/receipt-ocr-evaluation-20261105/hmart-regression-data/prompt.toml','/data/docker/data/receipts/prompt.toml')]
+for i in p: print('mtime',datetime.datetime.fromtimestamp(i.stat().st_mtime,datetime.timezone.utc))
+a,b=[tomllib.loads(i.read_text()) for i in p]
+def walk(a,b,k):
+ if a==b: return
+ if isinstance(a,dict):
+  print('keys',k,a.keys()==b.keys())
+  for key in a: walk(a[key],b[key],k+'.'+key)
+ elif isinstance(a,list):
+  print('len',k,len(a),len(b))
+  for n,(x,y) in enumerate(zip(a,b)): walk(x,y,k+str(n))
+ else:
+  w,v=a.split(),b.split()
+  print(k,'old words',len(w),'live',len(v),'historical text literal substring',a in b)
+  allowed=set('store stores h mart hmart header headers logo receipt total totals item items quantity price prices tax deposit bottle fee fees paid tender sale discount amount product name merchant restaurant restaurants dining fast food hot deli grocery order coffee donut donuts mcdonald dunkin balance cash card tip subtotal line lines printed phone address weight unit number multiple label exact return refunds refunded discount discounts membership sold pound lb weight taxable charged tax category payment ocr image top bottom first second left right table summary row rows bags bag bagged regular savings product adjacent itemized extended barcode plu sku code coupon beverage container ca crv ny deposit deposits bottle can redemption change packaging burger king costco walmart kroger shoprite bj target aldi stop shop iga whole foods market city fresh total wine liquor sales loyalty reconcile taxcode surcharge service charge rate percent recompute sales tax tax_amount tips discard match restaurant_name grocery_store restaurant_name restaurant orders store_name recognized classify classification postal location image branded branding prefix wordmark visible stylized'.split())
+  for tag,i,j,m,n in difflib.SequenceMatcher(None,w,v,autojunk=False).get_opcodes():
+   if tag"'!='"'equal':
+    def gist(ww):return ' '.join(x for word in ww for x in re.findall(r'[a-z_]+',word.lower()) if x in allowed)
+    print(tag,j-i,n-m,'old topics',gist(w[i:j]),'new topics',gist(v[m:n]))
+for j in range(6):
+ print(j, a['store'][j]['name'] if a['store'][j]['name'].lower() in ('costco','h mart','h mart.','hmart','restaurant','walmart','shoprite','stop & shop','flushing','feilong','bjs','target','99 ranch','aldi') else 'other store')
+walk(a,b,'')
+PY" in /home/zyin/receipt_master_cleanup
+ succeeded in 44ms:
+mtime 2026-11-14 01:21:44.398781+00:00
+mtime 2026-11-15 21:33:59.068300+00:00
+0 Costco
+1 other store
+2 H MART
+3 other store
+4 99 Ranch
+5 other store
+keys  True
+keys .logo True
+.logo.locate old words 213 live 230 historical text literal substring False
+insert 0 17 old topics  new topics printed dunkin dunkin printed
+len .general 1 1
+keys .general0 True
+.general0.prompt old words 1246 live 1335 historical text literal substring False
+insert 0 89 old topics  new topics row right amount bottle container deposit row crv bottle deposit container deposit printed charge deposit line beverage quantity rate product amount printed printed amount beverage price discard item deposits deposit
+len .store 6 6
+keys .store2 True
+.store2.prompt old words 315 live 382 historical text literal substring False
+insert 0 38 old topics  new topics product name discount name name
+replace 1 1 old topics  new topics 
+replace 1 9 old topics left new topics 
+replace 1 3 old topics amount new topics 
+replace 15 1 old topics item name new topics 
+insert 0 33 old topics  new topics product name weight unit price printed amount discount
+keys .store3 True
+.store3.prompt old words 323 live 374 historical text literal substring False
+insert 0 51 old topics  new topics bottle deposit row product right amount deposit row product change product weight printed item can deposits charge
+
+exec
+/usr/bin/bash -lc "cd /home/zyin/dev/receipt_master && sed -n '63,91p' src/backend_api/src/lib.rs && rg -n '"'^name = '"' docker/defaults/prompt.toml && cat docker/service-entrypoint.sh" in /home/zyin/receipt_master_cleanup
+ succeeded in 0ms:
+    pub fn new(
+        config: Config,
+        data_dir: PathBuf,
+    ) -> Result<Arc<Self>, Box<dyn std::error::Error + Send + Sync>> {
+        let client = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_secs(config.general.timeout_seconds));
+        // On-demand proxies may defer reading a large image body until the model
+        // loads. Do not let Linux's default 30s TCP timeout cut that upload short.
+        #[cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux"))]
+        let client = client.tcp_user_timeout(Duration::from_secs(config.general.timeout_seconds));
+        let client = client.build()?;
+        let inference_authorization = format!("Bearer {}", config.inference.api_key.trim());
+        let prompts =
+            prompts::Prompts::parse(&std::fs::read_to_string(data_dir.join("prompt.toml"))?)?;
+        Ok(Arc::new(Self {
+            config,
+            identity_dir: data_dir.clone(),
+            data_dir,
+            prompts,
+            client,
+            lock: Arc::new(tokio::sync::Semaphore::new(1)),
+            auth_lock: Arc::new(tokio::sync::Semaphore::new(4)),
+            storage_lock: Arc::new(tokio::sync::Mutex::new(())),
+            users: tokio::sync::Mutex::new(HashMap::new()),
+            deleted: std::sync::atomic::AtomicBool::new(false),
+            active_requests: std::sync::atomic::AtomicUsize::new(0),
+            active_job_workers: std::sync::atomic::AtomicUsize::new(0),
+46:name = "Costco"
+65:name = "skyFOODS"
+82:name = "H MART"
+101:name = "Hualian"
+116:name = "99 Ranch"
+124:name = "Fei Long"
+#!/bin/sh
+set -eu
+umask 077
+
+for value in "${PUID:-}" "${PGID:-}"; do
+    case "$value" in
+        ''|*[!0-9]*) echo 'PUID and PGID must be positive numeric IDs' >&2; exit 2 ;;
+    esac
+    if [ "$value" -eq 0 ]; then
+        echo 'PUID and PGID must be non-root IDs' >&2
+        exit 2
+    fi
+done
+
+chown -R "$PUID:$PGID" /data
+
+export HOME=/tmp/receipt-home
+mkdir -p "$HOME"
+chown "$PUID:$PGID" "$HOME"
+
+exec su-exec "$PUID:$PGID" "$@"
+
+exec
+/usr/bin/bash -lc "ssh nas 'id; ls -la /data/docker/backups/receipt_master; df -T /data/docker; ls -ld /data/docker/receipt-ocr-evaluation-20261105/*-data; docker exec receipts stat -c \"%d %i %s %n\" /data/prompt.toml; sudo -n true && echo sudo_available'" in /home/zyin/receipt_master_cleanup
+ exited 1 in 177ms:
+uid=1000(zyin) gid=1003(data) groups=1003(data),3(sys),90(network),98(power),963(docker),991(lp),998(wheel),1000(autologin)
+total 80
+drwx------  7 zyin data    9 Dec  3 03:41 .
+drwxr-xr-x  7 zyin data    7 Dec  3 03:41 ..
+-rw-------  1 zyin data 9627 Dec  3 03:41 SHA256SUMS
+drwx------  7 zyin data    7 Dec  3 03:41 cases
+drwx------  4 zyin data    4 Dec  3 03:41 expected
+-rw-------  1 zyin data 4786 Dec  3 03:41 index.json
+drwx------ 17 zyin data   17 Dec  3 03:41 results
+drwx------  4 zyin data    4 Dec  3 03:41 samples
+drwx------  8 zyin data   14 Dec  3 03:41 scripts
+Filesystem     Type   1K-blocks        Used   Available Use% Mounted on
+data           zfs  56506552448 38147886848 18358665600  68% /data
+drwx------ 7 zyin data 9 Nov 13 13:57 /data/docker/receipt-ocr-evaluation-20261105/basalt-nvfp4-data
+drwx------ 7 zyin data 9 Nov  5 20:42 /data/docker/receipt-ocr-evaluation-20261105/deposit-review-data
+drwx------ 7 zyin data 9 Nov 15 17:37 /data/docker/receipt-ocr-evaluation-20261105/expanded-header-8e8b987b-data
+drwx------ 7 zyin data 9 Nov 13 18:33 /data/docker/receipt-ocr-evaluation-20261105/hmart-prompt-data
+drwx------ 7 zyin data 9 Nov 13 18:46 /data/docker/receipt-ocr-evaluation-20261105/hmart-prompt-retry-data
+drwx------ 7 zyin data 9 Nov 13 20:39 /data/docker/receipt-ocr-evaluation-20261105/hmart-regression-data
+drwx------ 7 zyin data 9 Nov 13 21:18 /data/docker/receipt-ocr-evaluation-20261105/hmart-wt-data
+drwx------ 7 zyin data 9 Nov 15 16:38 /data/docker/receipt-ocr-evaluation-20261105/restaurant-release-data
+drwx------ 7 zyin data 9 Nov  5 16:51 /data/docker/receipt-ocr-evaluation-20261105/retry-data
+drwx------ 7 zyin data 9 Nov  5 16:23 /data/docker/receipt-ocr-evaluation-20261105/run-data
+drwx------ 7 zyin data 9 Nov  5 18:04 /data/docker/receipt-ocr-evaluation-20261105/vision64k-active-data
+drwx------ 7 zyin data 9 Nov  5 20:07 /data/docker/receipt-ocr-evaluation-20261105/vision64k-output32k-data
+drwx------ 7 zyin data 9 Nov  5 18:01 /data/docker/receipt-ocr-evaluation-20261105/vision64k-run-data
+drwx------ 7 zyin data 9 Nov  5 19:01 /data/docker/receipt-ocr-evaluation-20261105/vision64k-stable-data
+40 1860707 23970 /data/prompt.toml
+sudo: a password is required
+
+exec
+/usr/bin/bash -lc "ssh nas python3 - <<'PY'
+import json,tomllib,pathlib,difflib,re
+P=pathlib.Path
+idx=json.loads(P('/data/docker/backups/receipt_master/index.json').read_text())
+def shape(x,level=0):
+ if isinstance(x,dict):return {k:shape(v,level+1) for k,v in x.items()}
+ if isinstance(x,list):return [shape(x[0],level+1)] if x else []
+ return type(x).__name__
+print('index',shape(idx))
+files=[P(x) for x in ('/data/docker/receipt-ocr-evaluation-20261105/hmart-regression-data/prompt.toml','/data/docker/data/receipts/prompt.toml')]
+a,b=[tomllib.loads(f.read_text()) for f in files]
+names=['Costco','skyFOODS','H MART','Hualian','99 Ranch','Fei Long']
+print('store names match',names==[s['name'] for s in a['store']]==[s['name'] for s in b['store']])
+allow=set('if the there a an and or for of printed product products by is are was on below in receipt detail details lines line first last amount amounts price prices cents row rows quantity unit weight label labels item items from to with use as after before left right keep name names prefix include only can appears example over description descriptions transaction discount discounts directly each text does not contains has at end beginning package abbreviations abbreviation abbreviated exact full literal do business store english other between preserve attached next following promotion sale produce korean latin brand short abbreviate expanded copy shortening abbreviating tokens token all including separate retain truncating words order removing trailing column columns middle block extended scanner number code separator department normal merchandise count total subtotal\".'.split())
+old,new=[x['store'][2]['prompt'].split() for x in (a,b)]
+def mask(words):
+ return ' '.join(w if w.lower().strip('.,:;\"()') in allow else '[...]' for w in words)
+for t,i,j,m,n in difflib.SequenceMatcher(None,old,new,autojunk=False).get_opcodes():
+ if t"'!='"'equal':
+  print(t,mask(old[max(0,i-4):i]), 'OLD',mask(old[i:j]),'NEW',mask(new[m:n]),'NEXT',mask(new[n:n+4]))
+PY" in /home/zyin/receipt_master_cleanup
+ succeeded in 58ms:
+index {'image_roots': {'cases/deposit-review-results/snapshot.json': 'str', 'cases/expanded-header-8e8b987b-results/input.json': 'str', 'cases/expanded-header-8e8b987b-results/snapshot.json': 'str', 'cases/results/snapshot.json': 'str'}, 'receipt_count': 'int', 'runs': {'basalt-nvfp4-results': {'harness': 'str', 'inference-config.json': 'str', 'prompt': 'str', 'report.json': 'str', 'snapshot.json': 'str'}, 'deposit-review-results': {'inference-config.json': 'str', 'report.json': 'str', 'run_directory_prompt': 'str', 'snapshot.json': 'str'}, 'expanded-header-8e8b987b-results': {'harness': 'str', 'inference-config.json': 'str', 'input.json': 'str', 'prompt': 'str', 'report.json': 'str', 'snapshot.json': 'str'}, 'hmart-prompt-results': {'harness': 'str', 'inference-config.json': 'str', 'prompt': 'str', 'report.json': 'str', 'snapshot.json': 'str'}, 'hmart-regression-results': {'harness': 'str', 'inference-config.json': 'str', 'prompt': 'str', 'report.json': 'str', 'snapshot.json': 'str'}, 'hmart-wt-results': {'harness': 'str', 'inference-config.json': 'str', 'prompt': 'str', 'report.json': 'str', 'snapshot.json': 'str'}, 'restaurant-release-results': {'harness': 'str', 'inference-config.json': 'str', 'prompt': 'str', 'report.json': 'str', 'snapshot.json': 'str'}, 'results': {'report.json': 'str', 'run_directory_prompt': 'str', 'snapshot.json': 'str'}, 'retry-results': {'parent_cases': 'str', 'report.json': 'str', 'run_directory_prompt': 'str'}, 'vision64k-active-results': {'inference-config.json': 'str', 'report.json': 'str', 'run_directory_prompt': 'str', 'snapshot.json': 'str'}, 'vision64k-output32k-results': {'inference-config.json': 'str', 'report.json': 'str', 'run_directory_prompt': 'str', 'snapshot.json': 'str'}, 'vision64k-results': {'inference-config.json': 'str', 'report.json': 'str', 'run_directory_prompt': 'str', 'snapshot.json': 'str'}, 'vision64k-stable-results': {'inference-config.json': 'str', 'report.json': 'str', 'run_directory_prompt': 'str', 'snapshot.json': 'str'}}, 'sample_count': 'int'}
+store names match True
+insert [...] [...] [...] [...] OLD  NEW A [...] [...] [...] is a [...] [...] [...] [...] from the beginning of the product name and [...] [...] discount name, [...] [...] [...] appears in the description column. For example, [...] [...] [...] [...] and [...] NEXT Preserve the [...] description
+replace [...] [...] Preserve the OLD [...] NEW [...] NEXT description after the [...]
+replace Preserve the [...] description OLD left NEW after the [...] Preserve [...] [...] and the [...] NEXT of the description, [...]
+replace description left of the OLD amount: NEW description, [...] as NEXT [...] TOTAL [...] [...]
+replace amount: [...] TOTAL [...] OLD [...] [...] not [...] [...] [...] is a [...] [...] not [...] of [...] name. NEW [...] NEXT A detail [...] as
+insert [...] the [...] [...] OLD  NEW Before [...] [...] [...] [...] product and [...] [...] name for a [...] [...] [...] [...] [...] [...] from [...] names. Keep the [...] weight, unit price, printed [...] amount and discount [...] NEXT 
+
+exec
+/usr/bin/bash -lc "ssh nas python3 - <<'PY'
+from pathlib import Path
+from collections import Counter
+import json,re,subprocess
+b=Path('/data/docker/backups/receipt_master')
+d=json.loads((b/'index.json').read_text())
+for section in ['runs','image_roots']:
+ counts=Counter()
+ def summarize(k,v):
+  if isinstance(v,dict):
+   for key,val in v.items(): summarize(key,val)
+  else:
+   pp=b/v
+   if pp.exists() and not Path(v).is_absolute(): counts['existing relative path']+=1
+   else:
+    allowed={'no','prompt','was','present','in','the','source','run','directory','archived','not','available','none','file','no_run_directory_prompt','absent','recorded','original','shared','configuration','provided','included','snapshot','uses','did','contain'}
+    print(k, 'marker words', ' '.join(s if s.lower() in allowed else '[...]' for s in re.findall(r'[\\w]+',v)), 'has slash', '/' in v)
+ summarize('',d[section])
+ print(section,counts)
+print('business process argv matches',subprocess.check_output(['docker','exec','receipts','cat','/proc/1/cmdline']).split(b'\\0')==[b'/app/receipt-backend-api',b'--data-dir',b'/data',b''])
+PY" in /home/zyin/receipt_master_cleanup
+ succeeded in 118ms:
+runs Counter({'existing relative path': 57})
+image_roots Counter({'existing relative path': 4})
+business process argv matches True
+
+codex
+The running service uses `/data/prompt.toml`. The live file retains all six store profiles and adds rules for deposits and H Mart item names. I’ll check the backup references and container mounts before deleting the 14 directories.
+exec
+/usr/bin/bash -lc "printf '%s\\n' \"- "'$(date -Iseconds) Compared both NAS files and the container copy. The live successor retains all six store profiles. Its edits affect logo recognition, general deposits, H MART, and Hualian. Backup and mount checks follow." >> PROGRESS.md
+ssh nas python3 - <<'"'PY'
+import subprocess, pathlib, json, os
+from collections import Counter
+b=pathlib.Path('/data/docker/backups/receipt_master')
+entries=list(b.rglob('*'))
+print('backup types',Counter('link' if p.is_symlink() else 'dir' if p.is_dir() else 'file' for p in entries))
+print('backup regular files multiple links',sum(p.is_file() and p.stat().st_nlink>1 for p in entries))
+print('df versions',subprocess.getoutput('command -v du; command -v df; command -v rm'))
+idx=json.loads((b/'index.json').read_text())
+print('counts',idx['receipt_count'],idx['sample_count'])
+print('manifest lines',len((b/'SHA256SUMS').read_bytes().splitlines()))
+print('samples',sum(p.is_file() for p in (b/'samples').rglob('*')))
+p=subprocess.run(['docker','exec','receipts','sh','-c','find /data -type l | wc -l; for f in /proc/1/fd/*; do readlink \""'$f" >/dev/null || exit 1; done'"'],capture_output=True)
+print('live symlink count',p.stdout.strip().decode() if p.stdout.strip().isdigit() else 'unavailable','root can read service descriptors',p.returncode==0)
+PY" in /home/zyin/receipt_master_cleanup
+ succeeded in 134ms:
+backup types Counter({'file': 83, 'dir': 45})
+backup regular files multiple links 0
+df versions /usr/bin/du
+/usr/bin/df
+/usr/bin/rm
+counts 31 32
+manifest lines 82
+samples 32
+live symlink count 0 root can read service descriptors False
+
+exec
+/usr/bin/bash -lc "ssh nas python3 - <<'PY'
+
+from pathlib import Path
+import sys, os, subprocess as sp, json, hashlib, stat, datetime, re
+R=Path('/data/docker/receipt-ocr-evaluation-20261105')
+B=Path('/data/docker/backups/receipt_master')
+L=Path('/data/docker/data/receipts')
+targets=[R/n for n in [\"basalt-nvfp4-data\",\"deposit-review-data\",\"expanded-header-8e8b987b-data\",\"hmart-prompt-data\",\"hmart-prompt-retry-data\",\"hmart-regression-data\",\"hmart-wt-data\",\"restaurant-release-data\",\"retry-data\",\"run-data\",\"vision64k-active-data\",\"vision64k-output32k-data\",\"vision64k-run-data\",\"vision64k-stable-data\"]]
+assert len(set(targets))==14
+def call(args, cwd=None):
+ return sp.check_output(args,cwd=cwd,stderr=sp.DEVNULL)
+def walk(p):
+ def fail(e): raise e
+ for d,ds,fs in os.walk(p,onerror=fail):
+  for n in ds+fs: yield Path(d)/n
+def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+def manifest():
+ files=[B/ln.split('  ',1)[1] for ln in (B/'SHA256SUMS').read_text().splitlines()]
+ def internal(p):
+  return p.resolve().is_relative_to(B) and p.exists()
+ assert B.resolve()==B and all(internal(p) and p.is_file() for p in files)
+ backup_files=set()
+ for p in walk(B):
+  assert not p.is_symlink()
+  if p.is_file():
+   assert p.stat().st_nlink==1
+   backup_files.add(p)
+ assert set(files)==backup_files-{B/'SHA256SUMS'}
+ idx=json.loads((B/'index.json').read_text())
+ refs=[B/k for k in idx['image_roots']]+[B/v for v in idx['image_roots'].values()]+[B/v for d in idx['runs'].values() for v in d.values()]
+ assert all(internal(p) for p in refs)
+ samples=[p for p in walk(B/'samples') if p.is_file()]
+ assert len(samples)==idx['sample_count'] and set(samples)<=set(files)
+ call(['sha256sum','--check','--status','SHA256SUMS'],cwd=B)
+ print('backup passed',len(files),'manifest entries,',len(samples),'samples,',len(refs),'index references',flush=True)
+def service():
+ c=json.loads(call(['docker','inspect','receipts']))[0]
+ assert [c['Path'],*c['Args']]==['/app/service-entrypoint.sh','/app/receipt-backend-api','--data-dir','/data']
+ assert call(['docker','exec','receipts','cat','/proc/1/cmdline'])==b'/app/receipt-backend-api\\0--data-dir\\0/data\\0'
+ assert [(m['Source'],m['Destination']) for m in c['Mounts']]==[(str(L),'/data')]
+ assert c['State']['Status']=='running' and not c['HostConfig']['Privileged']
+ return (c['Id'],c['State']['Status'],c['State']['StartedAt'])
+def preflight():
+ assert R.resolve()==R and L.resolve()==L and all(p.resolve()==p and p.is_dir() for p in targets)
+ assert os.access(R,os.W_OK|os.X_OK)
+ nested=[f for f in Path('/proc/self/mountinfo').read_text().splitlines() if any(Path(f.split()[4]).is_relative_to(t) for t in targets)]
+ assert not nested
+ unwrite=0
+ for t in targets:
+  for d,ds,fs in os.walk(t,onerror=lambda e: (_ for _ in ()).throw(e)):
+   if (ds or fs) and not os.access(d,os.W_OK|os.X_OK): unwrite+=1
+ print('directories without write access',unwrite,flush=True)
+ assert not unwrite
+ assert digest(targets[5]/'prompt.toml')=='4bac8b17f231ae4789690b167b9e2c0636ff36a129dbf26d64a4f25a46c456d0'
+ assert digest(L/'prompt.toml')=='ddda12dcab7abb76cd62078d426078fab26cfd6c6e54ea14419757ce28fe012c'
+ assert call(['docker','exec','receipts','sha256sum','/data/prompt.toml']).split()[0].decode()==digest(L/'prompt.toml')
+ target_ids={(s.st_dev,s.st_ino) for t in targets for p in (t,*walk(t)) for s in [p.lstat()]}
+ # The mount walk runs as root inside the business container. Return metadata only.
+ rows=call(['docker','exec','receipts','find','/data','-exec','stat','-c','%d:%i','{}','+']).splitlines()
+ assert rows and all(tuple(map(int,r.split(b':'))) not in target_ids for r in rows)
+def sibling_set():
+ return {p.name:(p.lstat().st_dev,p.lstat().st_ino) for p in R.iterdir() if p not in targets}
+def space():
+ return {unit:call(['df',unit,'/data/docker']).decode().strip() for unit in ('-h','-B1')}
+
+print(service()); preflight(); manifest(); print('siblings',len(sibling_set())); print(space()); print(call(['du','-sb','--total','--',*targets]).decode().splitlines()[-1])
+PY" in /home/zyin/receipt_master_cleanup
+ succeeded in 498ms:
+('6e93b9017a30604e17de3b036aa879b31c276aa4b4a662705be3fae8a6f15b88', 'running', '2026-11-25T10:22:38.81851068Z')
+directories without write access 0
+backup passed 82 manifest entries, 32 samples, 65 index references
+siblings 29
+{'-h': 'Filesystem      Size  Used Avail Use% Mounted on\ndata             53T   36T   18T  68% /data', '-B1': 'Filesystem          1B-blocks           Used      Available Use% Mounted on\ndata           57862709706752 39063443472384 18799266234368  68% /data'}
+13222380420	total
+
+exec
+/usr/bin/bash -lc "printf '%s\\n' \"- "'$(date -Iseconds) Preflight passed. The backup has 82 verified manifest entries, 32 samples and 65 internal index references. The live mount shares no filesystem objects with the 14 targets. Recorded 29 siblings and 13,222,380,420 apparent target bytes." >> PROGRESS.md
+ssh nas python3 -u - <<'"'PY'
+
+from pathlib import Path
+import sys, os, subprocess as sp, json, hashlib, stat, datetime, re
+R=Path('/data/docker/receipt-ocr-evaluation-20261105')
+B=Path('/data/docker/backups/receipt_master')
+L=Path('/data/docker/data/receipts')
+targets=[R/n for n in [\"basalt-nvfp4-data\",\"deposit-review-data\",\"expanded-header-8e8b987b-data\",\"hmart-prompt-data\",\"hmart-prompt-retry-data\",\"hmart-regression-data\",\"hmart-wt-data\",\"restaurant-release-data\",\"retry-data\",\"run-data\",\"vision64k-active-data\",\"vision64k-output32k-data\",\"vision64k-run-data\",\"vision64k-stable-data\"]]
+assert len(set(targets))==14
+def call(args, cwd=None):
+ return sp.check_output(args,cwd=cwd,stderr=sp.DEVNULL)
+def walk(p):
+ def fail(e): raise e
+ for d,ds,fs in os.walk(p,onerror=fail):
+  for n in ds+fs: yield Path(d)/n
+def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+def manifest():
+ files=[B/ln.split('  ',1)[1] for ln in (B/'SHA256SUMS').read_text().splitlines()]
+ def internal(p):
+  return p.resolve().is_relative_to(B) and p.exists()
+ assert B.resolve()==B and all(internal(p) and p.is_file() for p in files)
+ backup_files=set()
+ for p in walk(B):
+  assert not p.is_symlink()
+  if p.is_file():
+   assert p.stat().st_nlink==1
+   backup_files.add(p)
+ assert set(files)==backup_files-{B/'SHA256SUMS'}
+ idx=json.loads((B/'index.json').read_text())
+ refs=[B/k for k in idx['image_roots']]+[B/v for v in idx['image_roots'].values()]+[B/v for d in idx['runs'].values() for v in d.values()]
+ assert all(internal(p) for p in refs)
+ samples=[p for p in walk(B/'samples') if p.is_file()]
+ assert len(samples)==idx['sample_count'] and set(samples)<=set(files)
+ call(['sha256sum','--check','--status','SHA256SUMS'],cwd=B)
+ print('backup passed',len(files),'manifest entries,',len(samples),'samples,',len(refs),'index references',flush=True)
+def service():
+ c=json.loads(call(['docker','inspect','receipts']))[0]
+ assert [c['Path'],*c['Args']]==['/app/service-entrypoint.sh','/app/receipt-backend-api','--data-dir','/data']
+ assert call(['docker','exec','receipts','cat','/proc/1/cmdline'])==b'/app/receipt-backend-api\\0--data-dir\\0/data\\0'
+ assert [(m['Source'],m['Destination']) for m in c['Mounts']]==[(str(L),'/data')]
+ assert c['State']['Status']=='running' and not c['HostConfig']['Privileged']
+ return (c['Id'],c['State']['Status'],c['State']['StartedAt'])
+def preflight():
+ assert R.resolve()==R and L.resolve()==L and all(p.resolve()==p and p.is_dir() for p in targets)
+ assert os.access(R,os.W_OK|os.X_OK)
+ nested=[f for f in Path('/proc/self/mountinfo').read_text().splitlines() if any(Path(f.split()[4]).is_relative_to(t) for t in targets)]
+ assert not nested
+ unwrite=0
+ for t in targets:
+  for d,ds,fs in os.walk(t,onerror=lambda e: (_ for _ in ()).throw(e)):
+   if (ds or fs) and not os.access(d,os.W_OK|os.X_OK): unwrite+=1
+ print('directories without write access',unwrite,flush=True)
+ assert not unwrite
+ assert digest(targets[5]/'prompt.toml')=='4bac8b17f231ae4789690b167b9e2c0636ff36a129dbf26d64a4f25a46c456d0'
+ assert digest(L/'prompt.toml')=='ddda12dcab7abb76cd62078d426078fab26cfd6c6e54ea14419757ce28fe012c'
+ assert call(['docker','exec','receipts','sha256sum','/data/prompt.toml']).split()[0].decode()==digest(L/'prompt.toml')
+ target_ids={(s.st_dev,s.st_ino) for t in targets for p in (t,*walk(t)) for s in [p.lstat()]}
+ # The mount walk runs as root inside the business container. Return metadata only.
+ rows=call(['docker','exec','receipts','find','/data','-exec','stat','-c','%d:%i','{}','+']).splitlines()
+ assert rows and all(tuple(map(int,r.split(b':'))) not in target_ids for r in rows)
+def sibling_set():
+ return {p.name:(p.lstat().st_dev,p.lstat().st_ino) for p in R.iterdir() if p not in targets}
+def space():
+ return {unit:call(['df',unit,'/data/docker']).decode().strip() for unit in ('-h','-B1')}
+
+preflight()
+manifest()
+siblings=sibling_set()
+assert len(siblings)==29
+before=service()
+print('BEFORE CONTAINER',before)
+for flag in ('-sb','-sB1'):
+ print(flag,call(['du',flag,'--total','--',*targets]).decode().splitlines()[-1])
+print('BEFORE DF',space())
+print('DELETE START',datetime.datetime.now(datetime.timezone.utc).isoformat())
+sp.run(['rm','-r','--one-file-system','--',*[str(t) for t in targets]],check=True)
+assert not any(os.path.lexists(t) for t in targets)
+assert siblings==sibling_set()
+print('removed',len(targets),'siblings retained with same identity',len(siblings))
+manifest()
+after=service()
+assert before==after
+print('AFTER CONTAINER',after)
+print('AFTER DF',space())
+print('END',datetime.datetime.now(datetime.timezone.utc).isoformat())
+PY" in /home/zyin/receipt_master_cleanup
+ succeeded in 9730ms:
+directories without write access 0
+backup passed 82 manifest entries, 32 samples, 65 index references
+BEFORE CONTAINER ('6e93b9017a30604e17de3b036aa879b31c276aa4b4a662705be3fae8a6f15b88', 'running', '2026-11-25T10:22:38.81851068Z')
+-sb 13222380420	total
+-sB1 13090599936	total
+BEFORE DF {'-h': 'Filesystem      Size  Used Avail Use% Mounted on\ndata             53T   36T   18T  68% /data', '-B1': 'Filesystem          1B-blocks           Used      Available Use% Mounted on\ndata           57862709706752 39063445438464 18799264268288  68% /data'}
+DELETE START 2026-12-03T09:28:08.609642+00:00
+removed 14 siblings retained with same identity 29
+backup passed 82 manifest entries, 32 samples, 65 index references
+AFTER CONTAINER ('6e93b9017a30604e17de3b036aa879b31c276aa4b4a662705be3fae8a6f15b88', 'running', '2026-11-25T10:22:38.81851068Z')
+AFTER DF {'-h': 'Filesystem      Size  Used Avail Use% Mounted on\ndata             53T   36T   18T  68% /data', '-B1': 'Filesystem          1B-blocks           Used      Available Use% Mounted on\ndata           57851969667072 39052133924864 18799835742208  68% /data'}
+END 2026-12-03T09:28:17.862124+00:00
+
+exec
+/usr/bin/bash -lc "ssh nas 'date -u -Iseconds; df -h /data/docker; df -B1 /data/docker'" in /home/zyin/receipt_master_cleanup
+ succeeded in 0ms:
+2026-12-03T09:28:33+00:00
+Filesystem      Size  Used Avail Use% Mounted on
+data             53T   36T   18T  68% /data
+Filesystem          1B-blocks           Used      Available Use% Mounted on
+data           57850334281728 39050358292480 18799975989248  68% /data
+
+exec
+/usr/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+from datetime import datetime
+report=Path('REPORT.md')
+progress=Path('PROGRESS.md')
+section=\"\\n## T61. Live prompt comparison and cleanup, 2026-12-03\\n\\nThe running "'`receipts` service uses a later version of the historical prompt. The cleanup removed all 14 approved directories from the NAS. All 29 other entries under the evaluation directory kept their names and filesystem identities.'"\\n\\n### Which prompt the service uses\\n\\nDocker identified "'`/data/docker/2_home_service.yaml` as the Compose file for `receipts`. The running process was `/app/receipt-backend-api --data-dir /data`. Docker showed a single mount from `/data/docker/data/receipts` to `/data`. The backend reads `prompt.toml` from that directory during startup (`src/backend_api/src/lib.rs`, line 78). The live file predates the current process.'"\\n\\n| NAS file | Device / inode | Bytes | Raw SHA-256 |\\n|---|---|---:|---|\\n| "'`/data/docker/receipt-ocr-evaluation-20261105/hmart-regression-data/prompt.toml` | 40 / 1860061 | 22,538 | `4bac8b17f231ae4789690b167b9e2c0636ff36a129dbf26d64a4f25a46c456d0` |'"\\n| "'`/data/docker/data/receipts/prompt.toml` | 40 / 1860707 | 23,970 | `ddda12dcab7abb76cd62078d426078fab26cfd6c6e54ea14419757ce28fe012c` |'"\\n\\nThe container path "'`/data/prompt.toml` matched the live host file by device, inode, size, and hash. The historical file had a different inode and hash. Parsing both TOML files showed changes to four instruction fields beyond comments and whitespace. Configuration values are redacted.'"\\n\\n- Both files contain the same receipt instructions, reference-logo matching instructions, and names and aliases for all six stores. Four store prompts match exactly.\\n- The live logo instructions add guidance for printed Dunkin branding. The general instructions retain the historical wording and add guidance for bottle and container deposits.\\n- The live H MART instructions revise how to extract product and discount names. They also clarify how to preserve weight, unit price, and the printed amount.\\n- The live Hualian instructions retain the historical wording and add guidance for distinguishing bottle deposits from product weights and charges.\\n\\nThe historical file dates to November 14 UTC and the live file to November 15 UTC. The running process, mount, and rule comparison establish that the live file supersedes the historical version. The archived harness still names the historical path in "'`scripts/hmart-wt-results/run.py`. The cleanup left that script intact and copied no prompt into the backup.'"\\n\\n### Removal and verification\\n\\nBefore removal, the live mount shared no filesystem object with any target. None of the targets contained a nested mount. The backup under "'`/data/docker/backups/receipt_master` contained no symbolic links or files with multiple hard links. All 65 path references examined in `index.json` resolved inside the backup.'"\\n\\nThe cleanup removed these exact paths at 09:28 UTC. The subsequent inspection found all 14 absent.\\n\\n"'```text'"\\n/data/docker/receipt-ocr-evaluation-20261105/basalt-nvfp4-data\\n/data/docker/receipt-ocr-evaluation-20261105/deposit-review-data\\n/data/docker/receipt-ocr-evaluation-20261105/expanded-header-8e8b987b-data\\n/data/docker/receipt-ocr-evaluation-20261105/hmart-prompt-data\\n/data/docker/receipt-ocr-evaluation-20261105/hmart-prompt-retry-data\\n/data/docker/receipt-ocr-evaluation-20261105/hmart-regression-data\\n/data/docker/receipt-ocr-evaluation-20261105/hmart-wt-data\\n/data/docker/receipt-ocr-evaluation-20261105/restaurant-release-data\\n/data/docker/receipt-ocr-evaluation-20261105/retry-data\\n/data/docker/receipt-ocr-evaluation-20261105/run-data\\n/data/docker/receipt-ocr-evaluation-20261105/vision64k-active-data\\n/data/docker/receipt-ocr-evaluation-20261105/vision64k-output32k-data\\n/data/docker/receipt-ocr-evaluation-20261105/vision64k-run-data\\n/data/docker/receipt-ocr-evaluation-20261105/vision64k-stable-data\\n"'```'"\\n\\nBefore and after removal, "'`sha256sum --check --status SHA256SUMS` passed for all 82 manifest entries, including all 32 sample files. Both container inspections returned ID `6e93b9017a30604e17de3b036aa879b31c276aa4b4a662705be3fae8a6f15b88`, status `running`, and start time `2026-11-25T10:22:38.81851068Z`.'"\\n\\n### Disk space\\n\\nBefore removal, "'`du -sb` measured 13,222,380,420 apparent bytes across the targets. Their allocated space totaled 13,090,599,936 bytes. The following readings cover the ZFS filesystem `data`, mounted at `/data` and holding `/data/docker`.'"\\n\\n| Measurement (UTC) | Total bytes | Used bytes | Available bytes | "'`df -h` size / used / available / use |'"\\n|---|---:|---:|---:|---|\\n| Before removal, 09:28:08 | 57,862,709,706,752 | 39,063,445,438,464 | 18,799,264,268,288 | 53T / 36T / 18T / 68% |\\n| After verification, 09:28:17 | 57,851,969,667,072 | 39,052,133,924,864 | 18,799,835,742,208 | 53T / 36T / 18T / 68% |\\n| Follow-up, 09:28:33 | 57,850,334,281,728 | 39,050,358,292,480 | 18,799,975,989,248 | 53T / 36T / 18T / 68% |\\n\\nFrom the first to the last reading, used space fell by 13,087,145,984 bytes (12.19 GiB). Available space rose by 711,720,960 bytes (678.75 MiB). The reported total also fell by 12,375,425,024 bytes, which accounts for the difference between the two changes.\\n\"
+entries=f\"- {datetime.now().astimezone().isoformat(timespec='seconds')} Removed the 14 exact paths. All 29 siblings retained their filesystem identities. The checksum passed for all 82 entries. The receipts container kept its ID, running status, and start time.\\n- {datetime.now().astimezone().isoformat(timespec='seconds')} Recorded all three disk readings in REPORT.md. Used space fell by 13,087,145,984 bytes. Available space rose by 711,720,960 bytes.\\n\"
+for p,s in ((report,section),(progress,entries)):
+ original=p.read_bytes()
+ with p.open('ab') as f:
+  f.write(s.encode())
+ assert p.read_bytes()==original+s.encode()
+ print(p,'append verified')
+
+PY" in /home/zyin/receipt_master_cleanup
+ succeeded in 0ms:
+REPORT.md append verified
+PROGRESS.md append verified
+
+codex
+The running `receipts` service uses a successor to the historical prompt. It retains all six store profiles and updates the H Mart and deposit rules.
+
+I deleted exactly the 14 approved directories and verified that all 29 sibling entries remained. All 82 backup checksums passed, including all 32 samples. No prompt was copied into the backup. The `receipts` container kept the same ID, running status, and start time.
+
+Filesystem usage fell by 12.19 GiB. Available space rose by 678.75 MiB because ZFS also reported a lower total capacity between readings.
+
+I appended the comparison, exact paths, and disk readings to [REPORT.md](/home/zyin/receipt_master_cleanup/REPORT.md) and the timestamped results to [PROGRESS.md](/home/zyin/receipt_master_cleanup/PROGRESS.md).
+tokens used
+30,164
+The running `receipts` service uses a successor to the historical prompt. It retains all six store profiles and updates the H Mart and deposit rules.
+
+I deleted exactly the 14 approved directories and verified that all 29 sibling entries remained. All 82 backup checksums passed, including all 32 samples. No prompt was copied into the backup. The `receipts` container kept the same ID, running status, and start time.
+
+Filesystem usage fell by 12.19 GiB. Available space rose by 678.75 MiB because ZFS also reported a lower total capacity between readings.
+
+I appended the comparison, exact paths, and disk readings to [REPORT.md](/home/zyin/receipt_master_cleanup/REPORT.md) and the timestamped results to [PROGRESS.md](/home/zyin/receipt_master_cleanup/PROGRESS.md).
