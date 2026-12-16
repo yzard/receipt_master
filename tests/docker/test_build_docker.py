@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -82,6 +83,14 @@ elif name == 'date':
         )
         commands = [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
         return result, commands
+
+    def test_github_image_identifies_the_source_revision(self):
+        with patch.dict(os.environ, GITHUB_SHA='a' * 40, GITHUB_REPOSITORY='owner/receipt_master'):
+            result, commands = self.run_build('--publish', 'github', '--username', 'owner')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        build = next(c for c in commands if '--load' in c)
+        self.assertIn('org.opencontainers.image.revision=' + 'a' * 40, build)
+        self.assertIn('org.opencontainers.image.source=https://github.com/owner/receipt_master', build)
 
     def test_local_build_tests_image_without_publishing(self):
         result, commands = self.run_build()

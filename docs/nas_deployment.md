@@ -10,22 +10,15 @@ Before deploying a tested image, replace `[ocr]` in the mounted `config.toml` wi
 
 Shared model loading, unloading and GPU allocation belong to `local_llm`. The NAS configuration uses `http://192.168.1.20:8080/v1` and model `qwen3.8-flash-next-nvfp4`. The inference timeout is 1800 seconds. The [validation results](unified_backend_validation.md) record the initial migration.
 
-Publish the API image from the Receipt Master checkout after you push its source to GitHub.
-GitHub Actions runs `./build_docker.sh --security-scan`. The same scans run on every publication attempt.
-OSV-Scanner checks the Rust, Web, and Flutter lockfiles. Trivy checks the final image for vulnerabilities and secrets.
-If a scan reports a finding or fails to complete, the script stops before it updates `latest` or pushes a tag.
+A push to `main` runs the Android release workflow. It builds the signed APKs once, embeds them with the Web client in the API image, and runs the HTTP smoke tests, OSV and Trivy before publishing the dated tag and `latest` to GHCR. Set the repository variable `RECEIPT_BACKEND_ENDPOINT` to the phone-accessible HTTPS origin.
 
-```sh
-RECEIPT_BACKEND_ENDPOINT=https://receipts.example.com/ \
-  ./build_docker.sh --publish dockerhub --username zhuoyin
-```
-
-Set the NAS service `image` to `zhuoyin/receipt-master-backend-api:latest` and `pull_policy` to `always`. After the script publishes both tags, pull the image and recreate `receipts` on the NAS.
+Use `image: ghcr.io/yzard/receipt-master-backend-api:latest` with `pull_policy: always`. The NAS needs read access to the package. After the workflow succeeds, preserve the old image, pull the new one and compare its digest and revision with the workflow before restarting only this service.
 
 ```sh
 cd /data/docker
 docker compose -f 2_home_service.yaml pull receipts
-docker compose -f 2_home_service.yaml up -d --no-deps receipts
+docker image inspect ghcr.io/yzard/receipt-master-backend-api:latest --format '{{.RepoDigests}} {{index .Config.Labels "org.opencontainers.image.revision"}}'
+docker compose -f 2_home_service.yaml up -d --no-deps --pull never receipts
 ```
 
-Make sure that the running image matches the published digest. Check `https://receipts.zhuoyin.info/health` after the service starts.
+Check the running image ID, `https://receipts.zhuoyin.info/health` and the APK checksum against the GitHub release.

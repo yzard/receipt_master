@@ -91,11 +91,17 @@ RECEIPT_BOOTSTRAP_FILE="$project_dir/build/mobile-config/backend_defaults.json" 
 # packages from build/mobile; Android must finish before the runtime image build.
 receipt_target_inputs api build_docker.sh docker/backend_api.Dockerfile docker/backend_api.Dockerfile.dockerignore docker/service-entrypoint.sh docker/defaults src/backend_api tests/backend_api tests/web/http_smoke.py build/web build/mobile/receipt_master.apk build/mobile/android-update.json build/mobile/updates
 api_key="$receipt_key"
+image_labels=()
+if [[ -n "${GITHUB_SHA:-}" && -n "${GITHUB_REPOSITORY:-}" ]]; then
+  image_labels+=(--label "org.opencontainers.image.revision=$GITHUB_SHA")
+  image_labels+=(--label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY")
+  receipt_key="$api_key:$GITHUB_REPOSITORY:$GITHUB_SHA"
+fi
 receipt_target_probe
 api_image_id="$receipt_reuse"
 if [[ "$api_image_id" != sha256:* ]]; then
   receipt_docker_build --platform linux/amd64 --target checks --file "$project_dir/docker/backend_api.Dockerfile" "$project_dir"
-  receipt_docker_build --platform linux/amd64 --load --tag "receipt-master-backend-api:$build_tag" \
+  receipt_docker_build --platform linux/amd64 --load "${image_labels[@]}" --tag "receipt-master-backend-api:$build_tag" \
     --file "$project_dir/docker/backend_api.Dockerfile" "$project_dir"
   api_image_id="$(docker image inspect --format '{{.Id}}' "receipt-master-backend-api:$build_tag")"
 else
@@ -112,7 +118,7 @@ if [[ "$security_scan" == true || -n "$publish_registry" ]]; then
     exit 1
   fi
 fi
-python3 "$project_dir/docker/build_state.py" record --root "$project_dir" --target api --key "$api_key" --image "$api_image_id"
+python3 "$project_dir/docker/build_state.py" record --root "$project_dir" --target api --key "$receipt_key" --image "$api_image_id"
 
 # Only successful, verified builds advance latest. These are aliases, not new builds.
 docker image tag "$api_image_id" receipt-master-backend-api:latest
