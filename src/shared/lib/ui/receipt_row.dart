@@ -28,6 +28,104 @@ class ReceiptRow extends StatefulWidget {
 class _ReceiptRowState extends State<ReceiptRow> {
   double reveal = 0;
   bool deleting = false;
+  Widget _compactRow(BuildContext context, Color stripe) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final status = widget.failed || widget.draft;
+    final detail = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 18,
+          backgroundColor: status ? stripe : scheme.surfaceContainer,
+          foregroundColor: widget.failed
+              ? scheme.onError
+              : widget.draft
+              ? scheme.surface
+              : scheme.onSurface,
+          child: Icon(
+            widget.failed
+                ? Icons.error_outline
+                : widget.draft
+                ? Icons.edit_note
+                : Icons.receipt_long_outlined,
+            size: 19,
+            semanticLabel: widget.failed
+                ? context.tr("识别失败")
+                : widget.draft
+                ? context.tr("草稿待确认")
+                : context.tr("已确认"),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: FittedBox(
+                      alignment: Alignment.centerRight,
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        widget.amount,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: Tooltip(
+                      message: context.tr('收据时间'),
+                      child: Text(
+                        widget.receiptDate,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: detail,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Tooltip(
+                        message: '${context.tr("录入时间")} ${widget.date}',
+                        child: Text(
+                          '${context.tr("录入时间")} ${widget.date.replaceFirst(RegExp(r"^\d{4}-"), "")}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: detail,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -36,8 +134,12 @@ class _ReceiptRowState extends State<ReceiptRow> {
         : widget.draft
         ? context.tokens.warning
         : Colors.transparent;
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    final height = compact
+        ? 36.0 + MediaQuery.textScalerOf(context).scale(38)
+        : 56.0;
     return SizedBox(
-      height: 56,
+      height: height,
       child: ClipRect(
         child: Stack(
           fit: StackFit.expand,
@@ -48,7 +150,7 @@ class _ReceiptRowState extends State<ReceiptRow> {
                   alignment: Alignment.centerRight,
                   child: SizedBox(
                     width: 80,
-                    height: 56,
+                    height: height,
                     child: TextButton(
                       style: TextButton.styleFrom(
                         backgroundColor: scheme.error,
@@ -111,51 +213,55 @@ class _ReceiptRowState extends State<ReceiptRow> {
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: ReceiptColumns(
-                          name: Row(
-                            children: [
-                              Icon(
-                                widget.failed
-                                    ? Icons.error_outline
-                                    : widget.draft
-                                    ? Icons.edit_note
-                                    : Icons.receipt_outlined,
-                                size: 18,
-                                color: widget.failed || widget.draft
-                                    ? stripe
-                                    : context.tokens.text3,
-                                semanticLabel: widget.failed
-                                    ? context.tr("识别失败")
-                                    : widget.draft
-                                    ? context.tr("草稿待确认")
-                                    : context.tr("已确认"),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  widget.name,
+                        child: compact
+                            ? _compactRow(context, stripe)
+                            : ReceiptColumns(
+                                name: Row(
+                                  children: [
+                                    Icon(
+                                      widget.failed
+                                          ? Icons.error_outline
+                                          : widget.draft
+                                          ? Icons.edit_note
+                                          : Icons.receipt_outlined,
+                                      size: 18,
+                                      color: widget.failed || widget.draft
+                                          ? stripe
+                                          : context.tokens.text3,
+                                      semanticLabel: widget.failed
+                                          ? context.tr("识别失败")
+                                          : widget.draft
+                                          ? context.tr("草稿待确认")
+                                          : context.tr("已确认"),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        widget.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                date: _date(context, widget.date),
+                                receiptDate: _date(context, widget.receiptDate),
+                                amount: Text(
+                                  widget.amount,
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: 12,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                          date: _date(context, widget.date),
-                          receiptDate: _date(context, widget.receiptDate),
-                          amount: Text(
-                            widget.amount,
-                            maxLines: 1,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ),
                       ),
                     ),
                   ),

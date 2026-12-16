@@ -381,7 +381,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
                           child: FilledButton(
                             style: FilledButton.styleFrom(
                               backgroundColor: AppPalette.cameraAccent,
-                              foregroundColor: const Color(0xFF04201D),
+                              foregroundColor: const Color(0xFF101010),
                               disabledBackgroundColor: Colors.white12,
                               disabledForegroundColor: Colors.white38,
                               minimumSize: const Size(0, 56),

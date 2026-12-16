@@ -361,19 +361,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           padding: const EdgeInsets.fromLTRB(28, 40, 16, 20),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: scheme.primary,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.receipt_long,
-                  size: 22,
-                  color: scheme.onPrimary,
-                ),
-              ),
+              const ReceiptMark(size: 40),
               const SizedBox(width: Space.md),
               Expanded(
                 child: Column(
@@ -524,7 +512,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 : Row(
                     children: [
                       FrostedBar(
-                        radius: BorderRadius.circular(20),
+                        radius: BorderRadius.circular(30),
                         child: GestureDetector(
                           onLongPress: openMenu,
                           child: SizedBox(
@@ -545,7 +533,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       const Spacer(),
                       if (page == 0)
                         FrostedBar(
-                          radius: BorderRadius.circular(20),
+                          radius: BorderRadius.circular(30),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -607,7 +595,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           const SizedBox(width: 16),
           Expanded(
             child: FrostedBar(
-              radius: BorderRadius.circular(24),
+              radius: BorderRadius.circular(30),
               child: Row(
                 children: [
                   Expanded(
@@ -794,7 +782,7 @@ class _QuickAction extends StatelessWidget {
             color: primary
                 ? (onTap == null ? scheme.surfaceContainerHigh : scheme.primary)
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(ios ? 18 : 14),
+            borderRadius: BorderRadius.circular(ios ? 24 : 20),
           ),
           child: Icon(
             icon,

@@ -426,7 +426,7 @@ export function SignIn({
     <main className="auth-page">
       <section className="auth-card">
         <div className="brand-mark">
-          <Icon name="receipt" />
+          <img src="/receipt.svg" width="48" height="48" alt="" />
         </div>
         <h1>{change ? tr("设置你的新密码") : tr("生活账目，一目了然。")}</h1>
         <p className="muted">
@@ -2319,13 +2319,13 @@ export function Stores({
   );
 }
 const colors = [
-  "#14937F",
-  "#E0682F",
-  "#5B6FE8",
-  "#D04E79",
-  "#B3841A",
-  "#8E5BD6",
-  "#3E8ED0",
+  "var(--text)",
+  "#929292",
+  "#656565",
+  "#b0b0b0",
+  "#787878",
+  "#555555",
+  "#9f9f9f",
 ];
 function trendColor(key: string) {
   let hash = 0;
@@ -3499,7 +3499,7 @@ function Workspace() {
         >
           <div className="drawer-brand">
             <span className="brand-mark">
-              <Icon name="receipt" />
+              <img src="/receipt.svg" width="48" height="48" alt="" />
             </span>
             <strong>Receipt Master</strong>
           </div>

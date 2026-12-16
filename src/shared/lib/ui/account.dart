@@ -170,19 +170,7 @@ class _LoginPageState extends State<LoginPage> {
                 children: [
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(
-                        Icons.receipt_long,
-                        size: 30,
-                        color: Theme.of(context).colorScheme.onPrimary,
-                      ),
-                    ),
+                    child: const ReceiptMark(size: 56),
                   ),
                   const SizedBox(height: Space.x2l),
                   Text(

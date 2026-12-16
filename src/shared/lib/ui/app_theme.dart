@@ -129,44 +129,44 @@ class ReceiptTokens extends ThemeExtension<ReceiptTokens> {
   final List<Color> chart;
 
   static const _chart = [
-    Color(0xFF14937F),
-    Color(0xFFE0682F),
-    Color(0xFF5B6FE8),
-    Color(0xFFD04E79),
-    Color(0xFFB3841A),
-    Color(0xFF8E5BD6),
-    Color(0xFF3E8ED0),
+    Color(0xFF434343),
+    Color(0xFF929292),
+    Color(0xFF656565),
+    Color(0xFFb0b0b0),
+    Color(0xFF787878),
+    Color(0xFF555555),
+    Color(0xFF9f9f9f),
   ];
 
   static const light = ReceiptTokens(
-    text3: Color(0xFF6A6E75),
-    success: Color(0xFF136C34),
-    successSoft: Color(0xFFE7F6EC),
-    warning: Color(0xFF9A5B00),
-    warningSoft: Color(0xFFFDF1DC),
-    warningTint: Color(0xFFFEF8EC),
-    warningBorder: Color(0xFFF2C97D),
+    text3: Color(0xFF686868),
+    success: Color(0xFF252525),
+    successSoft: Color(0xFFeeeeee),
+    warning: Color(0xFF484848),
+    warningSoft: Color(0xFFededed),
+    warningTint: Color(0xFFf8f8f8),
+    warningBorder: Color(0xFFb6b6b6),
     dangerTint: Color(0xFFFEF4F3),
     dangerBorder: Color(0xFFF4B4AE),
-    info: Color(0xFF1D5BD6),
-    infoSoft: Color(0xFFE8EFFD),
-    photoBg: Color(0xFF2A2D31),
+    info: Color(0xFF353535),
+    infoSoft: Color(0xFFededed),
+    photoBg: Color(0xFF272727),
     chart: _chart,
   );
 
   static const dark = ReceiptTokens(
-    text3: Color(0xFF8A9098),
-    success: Color(0xFF4ADE80),
-    successSoft: Color(0xFF12291B),
-    warning: Color(0xFFF5B544),
-    warningSoft: Color(0xFF2E2410),
-    warningTint: Color(0xFF221C10),
-    warningBorder: Color(0xFF5C4718),
+    text3: Color(0xFFa1a1a1),
+    success: Color(0xFFefefef),
+    successSoft: Color(0xFF2f2f2f),
+    warning: Color(0xFFe6e6e6),
+    warningSoft: Color(0xFF303030),
+    warningTint: Color(0xFF212121),
+    warningBorder: Color(0xFF545454),
     dangerTint: Color(0xFF261515),
     dangerBorder: Color(0xFF6B2B2B),
-    info: Color(0xFF7AA7FF),
-    infoSoft: Color(0xFF172540),
-    photoBg: Color(0xFF0A0B0C),
+    info: Color(0xFFeeeeee),
+    infoSoft: Color(0xFF303030),
+    photoBg: Color(0xFF060606),
     chart: _chart,
   );
 
@@ -232,11 +232,74 @@ extension ReceiptTokensX on BuildContext {
   }
 }
 
+class ReceiptMark extends StatelessWidget {
+  const ReceiptMark({super.key, required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: _ReceiptPainter(Theme.of(context).colorScheme),
+  );
+}
+
+class _ReceiptPainter extends CustomPainter {
+  const _ReceiptPainter(this.scheme);
+  final ColorScheme scheme;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 128);
+    final ink = Paint()..color = scheme.primary;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(0, 0, 128, 128),
+        const Radius.circular(30),
+      ),
+      ink,
+    );
+    final paper = Path()
+      ..moveTo(30, 106)
+      ..lineTo(30, 31)
+      ..quadraticBezierTo(30, 21, 40, 21)
+      ..lineTo(88, 21)
+      ..quadraticBezierTo(98, 21, 98, 31)
+      ..lineTo(98, 106)
+      ..lineTo(86, 98)
+      ..lineTo(75, 106)
+      ..lineTo(64, 98)
+      ..lineTo(53, 106)
+      ..lineTo(42, 98)
+      ..close();
+    canvas.drawPath(paper, Paint()..color = scheme.onPrimary);
+    final marks = Path()
+      ..moveTo(46, 40)
+      ..lineTo(82, 40)
+      ..moveTo(46, 55)
+      ..lineTo(63, 55)
+      ..moveTo(46, 74)
+      ..lineTo(57, 85)
+      ..lineTo(82, 61);
+    canvas.drawPath(
+      marks,
+      ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 8
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ReceiptPainter oldDelegate) =>
+      oldDelegate.scheme != scheme;
+}
+
 abstract final class AppPalette {
-  static const accent = Color(0xFF0F766E);
-  static const accentDark = Color(0xFF3FC6B4);
-  static const lightCanvas = Color(0xFFF6F6F3);
-  static const darkCanvas = Color(0xFF0E1012);
+  static const accent = Color(0xFF131313);
+  static const accentDark = Color(0xFFf5f5f5);
+  static const lightCanvas = Color(0xFFf5f5f5);
+  static const darkCanvas = Color(0xFF080808);
   static const cameraAccent = accentDark;
 
   static Color muted(BuildContext context) =>
@@ -253,67 +316,67 @@ const _lightScheme = ColorScheme(
   brightness: Brightness.light,
   primary: AppPalette.accent,
   onPrimary: Color(0xFFFFFFFF),
-  primaryContainer: Color(0xFFE6F4F1),
-  onPrimaryContainer: Color(0xFF0B5550),
-  secondary: Color(0xFF4A5D5A),
+  primaryContainer: Color(0xFFe8e8e8),
+  onPrimaryContainer: Color(0xFF111111),
+  secondary: Color(0xFF404040),
   onSecondary: Color(0xFFFFFFFF),
-  secondaryContainer: Color(0xFFE3ECEA),
-  onSecondaryContainer: Color(0xFF1F3532),
-  tertiary: Color(0xFF1D5BD6),
+  secondaryContainer: Color(0xFFebebeb),
+  onSecondaryContainer: Color(0xFF323232),
+  tertiary: Color(0xFF353535),
   onTertiary: Color(0xFFFFFFFF),
-  tertiaryContainer: Color(0xFFE8EFFD),
-  onTertiaryContainer: Color(0xFF16357A),
+  tertiaryContainer: Color(0xFFededed),
+  onTertiaryContainer: Color(0xFF252525),
   error: Color(0xFFB42318),
   onError: Color(0xFFFFFFFF),
   errorContainer: Color(0xFFFDECEA),
   onErrorContainer: Color(0xFF7A1A12),
   surface: AppPalette.lightCanvas,
-  onSurface: Color(0xFF1A1C1E),
-  onSurfaceVariant: Color(0xFF55595F),
+  onSurface: Color(0xFF141414),
+  onSurfaceVariant: Color(0xFF555555),
   surfaceContainerLowest: Color(0xFFFFFFFF),
   surfaceContainerLow: Color(0xFFFFFFFF),
-  surfaceContainer: Color(0xFFF0F0EC),
-  surfaceContainerHigh: Color(0xFFE7E7E2),
-  surfaceContainerHighest: Color(0xFFDEDED8),
-  outline: Color(0xFFCACAC2),
-  outlineVariant: Color(0xFFE2E2DC),
-  inverseSurface: Color(0xFF1A1C1E),
-  onInverseSurface: Color(0xFFECEEF0),
+  surfaceContainer: Color(0xFFefefef),
+  surfaceContainerHigh: Color(0xFFe5e5e5),
+  surfaceContainerHighest: Color(0xFFdddddd),
+  outline: Color(0xFFcacaca),
+  outlineVariant: Color(0xFFe3e3e3),
+  inverseSurface: Color(0xFF141414),
+  onInverseSurface: Color(0xFFf6f6f6),
   inversePrimary: AppPalette.accentDark,
-  scrim: Color(0xFF101214),
+  scrim: Color(0xFF101010),
   surfaceTint: Colors.transparent,
 );
 
 const _darkScheme = ColorScheme(
   brightness: Brightness.dark,
   primary: AppPalette.accentDark,
-  onPrimary: Color(0xFF04201D),
-  primaryContainer: Color(0xFF12302C),
-  onPrimaryContainer: Color(0xFF8FE5D9),
-  secondary: Color(0xFF9FC2BC),
-  onSecondary: Color(0xFF0F2421),
-  secondaryContainer: Color(0xFF1F3532),
-  onSecondaryContainer: Color(0xFFCFE3DF),
-  tertiary: Color(0xFF7AA7FF),
-  onTertiary: Color(0xFF0A1A3A),
-  tertiaryContainer: Color(0xFF172540),
-  onTertiaryContainer: Color(0xFFC9DAFF),
+  onPrimary: Color(0xFF101010),
+  primaryContainer: Color(0xFF353535),
+  onPrimaryContainer: Color(0xFFffffff),
+  secondary: Color(0xFFcbcbcb),
+  onSecondary: Color(0xFF131313),
+  secondaryContainer: Color(0xFF323232),
+  onSecondaryContainer: Color(0xFFf3f3f3),
+  tertiary: Color(0xFFeeeeee),
+  onTertiary: Color(0xFF141414),
+  tertiaryContainer: Color(0xFF303030),
+  onTertiaryContainer: Color(0xFFefefef),
   error: Color(0xFFF87171),
   onError: Color(0xFF2D0A0A),
   errorContainer: Color(0xFF331A1A),
   onErrorContainer: Color(0xFFFECACA),
   surface: AppPalette.darkCanvas,
-  onSurface: Color(0xFFECEEF0),
-  onSurfaceVariant: Color(0xFFA7ADB4),
-  surfaceContainerLowest: Color(0xFF16191C),
-  surfaceContainerLow: Color(0xFF16191C),
-  surfaceContainer: Color(0xFF1D2125),
-  surfaceContainerHigh: Color(0xFF252A2F),
-  surfaceContainerHighest: Color(0xFF2E3439),
-  outline: Color(0xFF3B4148),
-  outlineVariant: Color(0xFF2A2F35),
-  inverseSurface: Color(0xFFECEEF0),
-  onInverseSurface: Color(0xFF1A1C1E),
+  onSurface: Color(0xFFf6f6f6),
+  onSurfaceVariant: Color(0xFFbababa),
+  surfaceContainerLowest: Color(0xFF191919),
+  surfaceContainerLow: Color(0xFF191919),
+  surfaceContainer: Color(0xFF242424),
+  surfaceContainerHigh: Color(0xFF303030),
+  surfaceContainerHighest: Color(0xFF393939),
+  outline: Color(0xFF525252),
+  outlineVariant: Color(0xFF333333),
+  inverseSurface: Color(0xFFf6f6f6),
+  onInverseSurface: Color(0xFF141414),
   inversePrimary: AppPalette.accent,
   scrim: Color(0xFF000000),
   surfaceTint: Colors.transparent,
@@ -322,7 +385,7 @@ const _darkScheme = ColorScheme(
 BoxShadow receiptShadow(Brightness brightness, {bool strong = false}) {
   final dark = brightness == Brightness.dark;
   return BoxShadow(
-    color: (dark ? Colors.black : const Color(0xFF101828)).withValues(
+    color: (dark ? Colors.black : const Color(0xFF000000)).withValues(
       alpha: strong ? (dark ? .70 : .28) : (dark ? .55 : .12),
     ),
     blurRadius: strong ? 48 : 16,
@@ -336,11 +399,11 @@ ThemeData receiptTheme(Brightness brightness) {
   final scheme = dark ? _darkScheme : _lightScheme;
   final tokens = dark ? ReceiptTokens.dark : ReceiptTokens.light;
   final surface = scheme.surfaceContainerLowest;
-  const radius = BorderRadius.all(Radius.circular(12));
+  const radius = BorderRadius.all(Radius.circular(16));
   const dialogShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(16)),
+    borderRadius: BorderRadius.all(Radius.circular(24)),
   );
-  const buttonShape = RoundedRectangleBorder(borderRadius: radius);
+  const buttonShape = StadiumBorder();
   final outline = BorderSide(color: scheme.outline);
   final divider = BorderSide(color: scheme.outlineVariant);
   final scrim = scheme.scrim.withValues(alpha: dark ? .60 : .45);
@@ -368,7 +431,7 @@ ThemeData receiptTheme(Brightness brightness) {
   final text = (dark ? material.white : material.black).merge(
     TextTheme(
       displaySmall: type(36, 44, bold, -.5),
-      headlineLarge: type(28, 34, bold, -.4),
+      headlineLarge: type(34, 41, bold, -.85),
       headlineSmall: type(22, 28, bold, -.2),
       titleLarge: type(20, 28, semibold, -.2),
       titleMedium: type(16, 24, semibold),
@@ -386,7 +449,7 @@ ThemeData receiptTheme(Brightness brightness) {
   final menu = MenuStyle(
     backgroundColor: WidgetStatePropertyAll(surface),
     surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-    shape: const WidgetStatePropertyAll(buttonShape),
+    shape: const WidgetStatePropertyAll(dialogShape),
     elevation: const WidgetStatePropertyAll(2),
   );
   return ThemeData(
@@ -560,7 +623,7 @@ ThemeData receiptTheme(Brightness brightness) {
       ),
       actionTextColor: scheme.inversePrimary,
       closeIconColor: scheme.onInverseSurface,
-      shape: buttonShape,
+      shape: dialogShape,
       insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
       elevation: 3,
     ),
@@ -570,12 +633,12 @@ ThemeData receiptTheme(Brightness brightness) {
       elevation: 1,
       shadowColor: shadow,
       tileHeight: 52,
-      indicatorColor: scheme.primaryContainer,
+      indicatorColor: scheme.primary,
       indicatorShape: const StadiumBorder(),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return text.labelLarge!.copyWith(
-          color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+          color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
           fontWeight: selected ? semibold : medium,
         );
       }),
@@ -583,7 +646,7 @@ ThemeData receiptTheme(Brightness brightness) {
         (states) => IconThemeData(
           size: 24,
           color: states.contains(WidgetState.selected)
-              ? scheme.onPrimaryContainer
+              ? scheme.onPrimary
               : scheme.onSurfaceVariant,
         ),
       ),
@@ -612,7 +675,7 @@ ThemeData receiptTheme(Brightness brightness) {
       color: surface,
       surfaceTintColor: Colors.transparent,
       elevation: 2,
-      shape: buttonShape,
+      shape: dialogShape,
     ),
     menuTheme: MenuThemeData(style: menu),
     expansionTileTheme: ExpansionTileThemeData(
@@ -665,7 +728,7 @@ class FrostedBar extends StatelessWidget {
     final edge = BorderSide(color: scheme.outlineVariant);
     final body = DecoratedBox(
       decoration: BoxDecoration(
-        color: fill.withValues(alpha: contrast ? 1 : .92),
+        color: fill.withValues(alpha: contrast ? 1 : .78),
         borderRadius: radius,
         border: radius == null
             ? Border(bottom: edge)
@@ -676,7 +739,7 @@ class FrostedBar extends StatelessWidget {
     final surface = contrast
         ? body
         : BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
             child: body,
           );
     if (radius == null) return ClipRect(child: surface);
@@ -779,7 +842,7 @@ class AppearancePicker extends StatelessWidget {
                     color: appearance.mode == mode
                         ? scheme.primaryContainer
                         : scheme.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: appearance.mode == mode
                           ? scheme.primary
@@ -790,7 +853,7 @@ class AppearancePicker extends StatelessWidget {
                   child: Material(
                     type: MaterialType.transparency,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                       onTap: () async {
                         try {
                           await appearance.setMode(mode);
