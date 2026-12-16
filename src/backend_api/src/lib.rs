@@ -361,7 +361,8 @@ async fn serve_update_file(path: std::path::PathBuf, req: Request) -> Response {
 }
 
 pub fn application(state: Arc<State>) -> Router {
-    Router::new()
+    let base = state.config.general.base_url.clone();
+    let routes = Router::new()
         .route(
             "/api/auth/login",
             post(auth::login).layer(DefaultBodyLimit::max(16 * 1024)),
@@ -403,5 +404,18 @@ pub fn application(state: Arc<State>) -> Router {
         .layer(DefaultBodyLimit::max(80 * 1024 * 1024))
         .layer(middleware::from_fn_with_state(state.clone(), authenticate))
         .layer(middleware::from_fn(log_request))
-        .with_state(state)
+        .with_state(state);
+    if base.is_empty() {
+        return routes;
+    }
+    let directory = format!("{base}/");
+    Router::new()
+        .route(
+            &base,
+            get({
+                let directory = directory.clone();
+                move || async move { axum::response::Redirect::permanent(&directory) }
+            }),
+        )
+        .nest_service(&directory, routes)
 }

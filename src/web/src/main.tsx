@@ -1,3 +1,4 @@
+import { appPath, storageKey } from "./base";
 import {
   tr,
   message,
@@ -136,7 +137,7 @@ export function AndroidDownloadLink({ className }: { className: string }) {
   return (
     <a
       className={className}
-      href="/receipt_master.apk"
+      href={appPath("/receipt_master.apk")}
       download="receipt_master.apk"
       title={tr("安装后使用同一用户名和密码登录")}
       onClick={(event) => {
@@ -144,7 +145,7 @@ export function AndroidDownloadLink({ className }: { className: string }) {
         void action(async () => {
           await api.ready();
           const link = document.createElement("a");
-          link.href = "/receipt_master.apk";
+          link.href = appPath("/receipt_master.apk");
           link.download = "receipt_master.apk";
           document.body.append(link);
           link.click();
@@ -426,7 +427,7 @@ export function SignIn({
     <main className="auth-page">
       <section className="auth-card">
         <div className="brand-mark">
-          <img src="/receipt.svg" width="48" height="48" alt="" />
+          <img src={appPath("/receipt.svg")} width="48" height="48" alt="" />
         </div>
         <h1>{change ? tr("设置你的新密码") : tr("生活账目，一目了然。")}</h1>
         <p className="muted">
@@ -437,7 +438,9 @@ export function SignIn({
         <form
           id={change ? "change-password-form" : "login-form"}
           name={change ? "change-password" : "login"}
-          action={change ? "/api/auth/change-password" : "/api/auth/login"}
+          action={appPath(
+            change ? "/api/auth/change-password" : "/api/auth/login",
+          )}
           method="post"
           autoComplete="on"
           onSubmit={submit}
@@ -1316,10 +1319,12 @@ export function Editor({
             <figure key={img.image_id}>
               <button
                 className="photo-select"
-                onClick={() => setPhoto(`/api/v1/media/${img.media_id}`)}
+                onClick={() =>
+                  setPhoto(appPath(`/api/v1/media/${img.media_id}`))
+                }
               >
                 <img
-                  src={`/api/v1/media/${img.media_id}`}
+                  src={appPath(`/api/v1/media/${img.media_id}`)}
                   alt={tr("收据第 {0} 张", [i + 1])}
                 />
               </button>
@@ -2266,7 +2271,7 @@ export function Stores({
           {list.data?.map((s: Row) => (
             <article key={s.logo_id}>
               <img
-                src={`/api/v1/media/${s.media_id}`}
+                src={appPath(`/api/v1/media/${s.media_id}`)}
                 alt={s.name || tr("尚未命名的店铺标志")}
               />
               <CommitInput
@@ -3213,7 +3218,7 @@ export function Users() {
           <form
             id="create-user-form"
             name="create-user"
-            action="/api/auth/users"
+            action={appPath("/api/auth/users")}
             method="post"
             autoComplete="on"
             onSubmit={(e) => {
@@ -3358,7 +3363,7 @@ function Workspace() {
       null,
     ),
     [theme, setThemeValue] = useState(
-      localStorage.getItem("theme") || "system",
+      localStorage.getItem(storageKey("theme")) || "system",
     ),
     [change, setChange] = useState(false),
     [notice, setNotice] = useState("");
@@ -3386,7 +3391,7 @@ function Workspace() {
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("theme", theme);
+    localStorage.setItem(storageKey("theme"), theme);
   }, [theme]);
   async function manual() {
     const result = await api.op("receipts", "create", {
@@ -3432,7 +3437,7 @@ function Workspace() {
         />
         <a
           className="wordmark"
-          href="/"
+          href={appPath("/")}
           onClick={(e) => {
             e.preventDefault();
             navigate("receipts");
@@ -3499,7 +3504,12 @@ function Workspace() {
         >
           <div className="drawer-brand">
             <span className="brand-mark">
-              <img src="/receipt.svg" width="48" height="48" alt="" />
+              <img
+                src={appPath("/receipt.svg")}
+                width="48"
+                height="48"
+                alt=""
+              />
             </span>
             <strong>Receipt Master</strong>
           </div>

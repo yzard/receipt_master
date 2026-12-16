@@ -33,6 +33,13 @@ class AuthSession extends ChangeNotifier {
     final defaults = await loadDefaults();
     final savedEndpoint = await credentialStore.read(key: 'endpoint');
     endpoint = savedEndpoint ?? defaults.endpoint;
+    // Move only this deployment's previous origin, never a custom server.
+    if (defaults.endpoint == 'https://app.zhuoyin.info/receipts/' &&
+        (savedEndpoint == 'https://receipts.zhuoyin.info/' ||
+            savedEndpoint == 'https://receipts.zhuoyin.info')) {
+      endpoint = defaults.endpoint;
+      await credentialStore.write(key: 'endpoint', value: endpoint);
+    }
     _savedHttpEndpoint = Uri.tryParse(savedEndpoint ?? '')?.scheme == 'http'
         ? savedEndpoint
         : null;
@@ -82,7 +89,7 @@ class AuthSession extends ChangeNotifier {
     bool authenticated = false,
   }) async {
     final epoch = _epoch;
-    final uri = (await origin()).resolve('/api/auth/$path');
+    final uri = (await origin()).resolve('api/auth/$path');
     if (epoch != _epoch) throw const InputError('账户已变更');
     Future<http.Response> send(String access) => client
         .post(
@@ -230,7 +237,7 @@ class AuthSession extends ChangeNotifier {
     final response = await authorizedResponse(
       (access) => client
           .get(
-            c.uri.resolve('/api/auth/users'),
+            c.uri.resolve('api/auth/users'),
             headers: {'Authorization': 'Bearer $access'},
           )
           .timeout(
@@ -258,7 +265,7 @@ class AuthSession extends ChangeNotifier {
     final response = await authorizedResponse(
       (access) => client
           .delete(
-            c.uri.resolve('/api/auth/users/$id'),
+            c.uri.resolve('api/auth/users/$id'),
             headers: {'Authorization': 'Bearer $access'},
           )
           .timeout(

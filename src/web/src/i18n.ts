@@ -1,3 +1,4 @@
+import { appPath, storageKey } from "./base";
 import { useSyncExternalStore } from "react";
 
 export type Language = string;
@@ -18,7 +19,7 @@ const localeCode = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
 
 function savedLanguage(): string {
   try {
-    const value = localStorage.getItem("language");
+    const value = localStorage.getItem(storageKey("language"));
     return value && localeCode.test(value) ? value : "zh";
   } catch {
     return "zh";
@@ -45,7 +46,7 @@ function changed() {
 export function setLanguage(value: string) {
   if (!availableLanguages().some((entry) => entry.code === value))
     throw new Error("Unsupported language");
-  localStorage.setItem("language", value);
+  localStorage.setItem(storageKey("language"), value);
   language = value;
   changed();
 }
@@ -111,7 +112,7 @@ export function installTranslations(value: unknown) {
   changed();
 }
 try {
-  const saved = localStorage.getItem("localizations");
+  const saved = localStorage.getItem(storageKey("localizations"));
   if (saved) installTranslations(JSON.parse(saved));
 } catch {
   /* Discard an invalid cache, keeping readable source labels. */
@@ -124,19 +125,22 @@ export function loadTranslations(): Promise<void> {
   const timeout = setTimeout(() => controller.abort(), 10000);
   request = Promise.resolve().then(async () => {
     try {
-      const response = await globalThis.fetch("/api/v1/localizations/get", {
-        method: "POST",
-        credentials: "omit",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-        signal: controller.signal,
-      });
+      const response = await globalThis.fetch(
+        appPath("/api/v1/localizations/get"),
+        {
+          method: "POST",
+          credentials: "omit",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+          signal: controller.signal,
+        },
+      );
       if (!response.ok) throw new Error("无法加载界面语言，请重试。");
       const body = await response.json();
       const next = validateCatalog(body.data);
       installTranslations(next);
       try {
-        localStorage.setItem("localizations", JSON.stringify(next));
+        localStorage.setItem(storageKey("localizations"), JSON.stringify(next));
       } catch {
         /* Usable in memory even if the cache is full. */
       }

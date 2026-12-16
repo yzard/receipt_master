@@ -3,6 +3,15 @@ import 'package:receipt_master/data/backend_connection.dart';
 import 'package:receipt_master/data/backend_defaults.dart';
 
 void main() {
+  test('preserves the deployment path with or without a trailing slash', () {
+    for (final suffix in ['/receipts', '/receipts/']) {
+      final connection = BackendConnection('https://app.test$suffix', 'jwt');
+      expect(
+        connection.uri.resolve('api/auth/login').path,
+        '/receipts/api/auth/login',
+      );
+    }
+  });
   const defaults = BackendDefaults('http://192.168.1.20:5000/');
   test(
     'account authentication and saved legacy path resolve to backend origin',

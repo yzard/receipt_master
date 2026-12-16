@@ -1,4 +1,6 @@
 [general]
+# External mount path. Leave empty to serve at the root.
+base_url = ""
 host = "0.0.0.0"
 port = 8000
 jwt_secret = ""

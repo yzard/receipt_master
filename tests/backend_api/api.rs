@@ -18,6 +18,40 @@ fn configured_template() -> String {
         .replacen("jwt_secret = \"\"", &format!("jwt_secret = \"{KEY}\""), 1)
         .replacen("api_key = \"\"", &format!("api_key = \"{OCR_KEY}\""), 1)
 }
+#[tokio::test]
+async fn base_url_mounts_the_entire_service() {
+    let template = configured_template();
+    let config = |path: &str| {
+        Config::parse(&template.replacen("base_url = \"\"", &format!("base_url = \"{path}\""), 1))
+    };
+    for path in ["//host", "/../auth", "/a//b", "abc", "/x?y", "/x;Path="] {
+        assert!(config(path).is_err());
+    }
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("prompt.toml"),
+        include_str!("../../docker/defaults/prompt.toml"),
+    )
+    .unwrap();
+    receipt_backend_api::db::Store::initialize(dir.path()).unwrap();
+    let app = application(
+        State::new(config("/tools/receipts/").unwrap(), dir.path().to_owned()).unwrap(),
+    );
+    for (path, status) in [
+        ("/tools/receipts", 308),
+        ("/health", 404),
+        ("/tools/receipts/health", 200),
+        ("/tools/receipts/api/auth/me", 401),
+        ("/tools/receipts/receipt_master.apk", 401),
+    ] {
+        let response = app
+            .clone()
+            .oneshot(Request::get(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), status, "{path}");
+    }
+}
 fn schema() -> Value {
     serde_json::from_str(include_str!("receipt_schema.json")).unwrap()
 }

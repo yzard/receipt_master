@@ -19,10 +19,11 @@ class AndroidDownloads {
 
   Future<http.StreamedResponse> get(String path) async {
     var connection = await session.connection();
-    final target = origin.resolve(path);
+    final target = origin.resolve(path.replaceFirst(RegExp(r'^/'), ''));
     for (var attempt = 0; attempt < 2; attempt++) {
-      if (connection.uri.origin != origin.origin ||
-          target.origin != origin.origin) {
+      if (connection.uri != origin ||
+          target.origin != origin.origin ||
+          !target.path.startsWith(origin.path)) {
         throw const InputError('请登录当前收据服务器后更新客户端');
       }
       final request = http.Request('GET', target)

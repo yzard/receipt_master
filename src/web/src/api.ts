@@ -1,3 +1,4 @@
+import { appPath, storageKey } from "./base";
 import { formatLocale } from "./i18n";
 import { newId } from "./id";
 
@@ -33,7 +34,8 @@ export class Client {
   restoreCachedAccount() {
     try {
       const user = JSON.parse(
-        this.offlineStorage?.getItem("rm-offline-account") ?? "null",
+        this.offlineStorage?.getItem(storageKey("rm-offline-account")) ??
+          "null",
       );
       if (
         typeof user?.user_id === "string" &&
@@ -83,7 +85,7 @@ export class Client {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const response = await this.transport(path, {
+      const response = await this.transport(appPath(path), {
         ...init,
         signal: controller.signal,
       });
@@ -107,7 +109,7 @@ export class Client {
   accept(session: Row) {
     this.pendingRefreshKey = null;
     try {
-      this.offlineStorage?.removeItem("rm-refresh-request");
+      this.offlineStorage?.removeItem(storageKey("rm-refresh-request"));
     } catch {
       /* Storage is optional. */
     }
@@ -116,7 +118,7 @@ export class Client {
     this.user = session.user;
     try {
       this.offlineStorage?.setItem(
-        "rm-offline-account",
+        storageKey("rm-offline-account"),
         JSON.stringify(this.user),
       );
     } catch {
@@ -135,11 +137,14 @@ export class Client {
     const run = async () => {
       const requestKey =
         this.pendingRefreshKey ??
-        this.offlineStorage?.getItem("rm-refresh-request") ??
+        this.offlineStorage?.getItem(storageKey("rm-refresh-request")) ??
         newId();
       this.pendingRefreshKey = requestKey;
       try {
-        this.offlineStorage?.setItem("rm-refresh-request", requestKey);
+        this.offlineStorage?.setItem(
+          storageKey("rm-refresh-request"),
+          requestKey,
+        );
       } catch {
         /* Retain the key in memory. */
       }
@@ -152,7 +157,7 @@ export class Client {
     // Cookies are shared by tabs; serialize their rotation across the same origin.
     const request =
       typeof navigator !== "undefined" && navigator.locks
-        ? navigator.locks.request("receipt-master-refresh", run)
+        ? navigator.locks.request(storageKey("receipt-master-refresh"), run)
         : run();
     return (this.refreshing = request
       .catch((e) => {
@@ -172,8 +177,8 @@ export class Client {
     this.expires = 0;
     this.version = 0;
     try {
-      this.offlineStorage?.removeItem("rm-offline-account");
-      this.offlineStorage?.removeItem("rm-refresh-request");
+      this.offlineStorage?.removeItem(storageKey("rm-offline-account"));
+      this.offlineStorage?.removeItem(storageKey("rm-refresh-request"));
       this.dropReadCache();
     } catch {
       /* Logout must work without device storage. */
@@ -187,7 +192,7 @@ export class Client {
       storage.key(i),
     );
     for (const key of keys)
-      if (key?.startsWith("rm-read:")) storage.removeItem(key);
+      if (key?.startsWith(storageKey("rm-read:"))) storage.removeItem(key);
   }
   async ready() {
     if (this.expires < Date.now() + 30000) await this.refresh();
@@ -222,7 +227,7 @@ export class Client {
     key: string = newId(),
   ): Promise<any> {
     const account = this.user?.user_id;
-    const cacheKey = `rm-read:${JSON.stringify([account, component, operation, input])}`;
+    const cacheKey = `${storageKey("rm-read:")}${JSON.stringify([account, component, operation, input])}`;
     const readable = cachedReads.has(`${component}/${operation}`);
     try {
       const data = await this.opOnline(component, operation, input, key);

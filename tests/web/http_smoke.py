@@ -34,7 +34,7 @@ class Browser:
         request = urllib.request.Request(self.origin + path, data=payload, method=method)
         if payload is not None:
             request.add_header('Content-Type', content_type or 'application/json')
-            request.add_header('Origin', self.origin)
+            request.add_header('Origin', self.origin.removesuffix('/receipts'))
         try:
             response = self.client.open(request, timeout=30)
         except urllib.error.HTTPError as error:
@@ -58,6 +58,9 @@ class Browser:
         assert status == 200
         assert body['user']['must_change_password']
         assert 'refresh_token' not in body
+        assert {v.split('Path=')[1].split(';')[0] for v in headers.get_all('Set-Cookie')} == {
+            '/receipts/', '/receipts/api/auth'
+        }
         assert all('HttpOnly' in v and 'SameSite=Strict' in v for v in headers.get_all('Set-Cookie'))
         assert self.request('/api/v1/receipts/list', {'input': {}})[0] == 403
         assert self.request('/receipt_master.apk')[0] == 403
@@ -92,6 +95,7 @@ def main():
         config = (
             (root / 'docker/defaults/backend_api.toml')
             .read_text()
+            .replace('base_url = ""', 'base_url = "/receipts"', 1)
             .replace('jwt_secret = ""', f'jwt_secret = "{secrets.token_urlsafe(32)}"')
             .replace('api_key = ""', f'api_key = "{secrets.token_urlsafe(32)}"')
             .replace('http://host.docker.internal:8080/v1', 'http://127.0.0.1:9/v1')
@@ -123,7 +127,7 @@ def main():
             mounts = json.loads(docker('inspect', name))[0]['Mounts']
             assert {mount['Destination'] for mount in mounts} == {'/data'}, mounts
             port = docker('port', name, '8000/tcp').rsplit(':', 1)[1]
-            origin = f'http://127.0.0.1:{port}'
+            origin = f'http://127.0.0.1:{port}/receipts'
             deadline = time.monotonic() + 45
             while time.monotonic() < deadline:
                 try:
@@ -149,7 +153,9 @@ def main():
             assert status == 200 and b'<div id="root">' in page
             assert "frame-ancestors 'none'" in headers['Content-Security-Policy']
             assert headers['X-Content-Type-Options'] == 'nosniff'
-            for asset in re.findall(rb'(?:src|href)="(/assets/[^\"]+)"', page):
+            assets = re.findall(rb'(?:src|href)="[.](/assets/[^"]+)"', page)
+            assert assets
+            for asset in assets:
                 assert admin.request(asset.decode())[0] == 200
             for path in ['/receipt_master.apk', '/android-update.json', '/updates/' + 'a' * 64 + '.apk']:
                 assert admin.request(path)[0] == 401

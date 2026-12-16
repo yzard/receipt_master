@@ -4,7 +4,17 @@ Receipt Master now deploys one backend API image. Shared Basalt inference runs i
 
 The existing NAS service is `receipts` in `/data/docker/2_home_service.yaml`, with `/data/docker/data/receipts:/data`. Preserve this mount, existing account/database/photo data, JWT signing secret, and `prompt.toml`. APKs and update files remain in the API image.
 
-Keep the existing `download_network` and Caddy routing from `receipts.zhuoyin.info` to container port 8000, and the existing `PUID`/`PGID` from `lsio.env`. No new public inference port is needed on the NAS.
+Set `base_url = "/receipts"` in the mounted `config.toml` under `[general]`. An empty or omitted value serves the app at the root. Leave the separate `[inference].base_url` unchanged. Forward the complete path to the backend without stripping the prefix. Keep `download_network` and the existing `PUID`/`PGID` from `lsio.env`.
+
+Use the following Caddy labels on `receipts`.
+
+```yaml
+labels:
+  - caddy.0.domain=app.zhuoyin.info
+  - caddy.0.paths=receipts:8000
+```
+
+The Android default and the Web entry point are both `https://app.zhuoyin.info/receipts/`. Install the first path-aware Android build from GitHub. Browsers need to sign in again after the domain change.
 
 Before deploying a tested image, replace `[ocr]` in the mounted `config.toml` with the complete `[inference]` template. Set `base_url` to the reachable desk address including `/v1`, the shared service API key, and its model ID. Keep the file private (0600). Remove `BACKEND_OCR_URL` and `BACKEND_OCR_API_KEY` from deployment environment settings; configuration now comes only from TOML. Do not reuse the retired OCR service key.
 
@@ -21,4 +31,4 @@ docker image inspect ghcr.io/yzard/receipt-master-backend-api:latest --format '{
 docker compose -f 2_home_service.yaml up -d --no-deps --pull never receipts
 ```
 
-Check the running image ID, `https://receipts.zhuoyin.info/health` and the APK checksum against the GitHub release.
+Check the running image ID, `https://app.zhuoyin.info/receipts/health` and the APK checksum against the GitHub release.

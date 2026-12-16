@@ -35,6 +35,17 @@ void main() {
           },
         );
   });
+  test('old NAS endpoint moves to the new mount on upgrade', () async {
+    vault['endpoint'] = 'https://receipts.zhuoyin.info/';
+    final auth = AuthSession(
+      MockClient((_) async => http.Response('{}', 500)),
+      loadDefaults: () async =>
+          const BackendDefaults('https://app.zhuoyin.info/receipts/'),
+    );
+    await auth.restore(refreshOnline: false);
+    expect(vault['endpoint'], 'https://app.zhuoyin.info/receipts/');
+    expect((await auth.origin()).path, '/receipts/');
+  });
   Map<String, dynamic> session(String token, {bool change = true}) => {
     'access_token': token,
     'refresh_token': '$token-refresh',

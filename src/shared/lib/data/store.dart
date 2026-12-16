@@ -171,13 +171,9 @@ class AppStore extends ChangeNotifier {
   ) async {
     var config = await configuration();
     for (var attempt = 0; attempt < 2; attempt++) {
-      final origin = config.endpointUri.replace(
-        path: '/',
-        query: '',
-        fragment: '',
-      );
+      final origin = config.endpointUri;
       if (config.key.isEmpty) throw const InputError('请先登录');
-      final req = http.Request('POST', origin.resolve('/api/v1/$path'))
+      final req = http.Request('POST', origin.resolve('api/v1/$path'))
         ..followRedirects = false;
       req.headers.addAll({
         'Authorization': 'Bearer ${config.key}',
@@ -482,14 +478,10 @@ class AppStore extends ChangeNotifier {
     final file = File('$cacheRoot/pending/$id.photo');
     final input = jsonDecode(await metadata.readAsString());
     final config = await configuration();
-    final origin = config.endpointUri.replace(
-      path: '/',
-      query: '',
-      fragment: '',
-    );
+    final origin = config.endpointUri;
     final req = http.MultipartRequest(
       'POST',
-      origin.resolve('/api/v1/images/upload'),
+      origin.resolve('api/v1/images/upload'),
     )..followRedirects = false;
     req.headers['Authorization'] = 'Bearer ${config.key}';
     req.fields['metadata'] = jsonEncode({'request_key': id, 'input': input});
@@ -660,11 +652,7 @@ class AppStore extends ChangeNotifier {
     try {
       var config = await configuration();
       for (var attempt = 0; attempt < 2; attempt++) {
-        final uri = config.endpointUri.replace(
-          path: '/api/v1/media/$id',
-          query: '',
-          fragment: '',
-        );
+        final uri = config.endpointUri.resolve('api/v1/media/$id');
         final req = http.Request('GET', uri)..followRedirects = false;
         req.headers['Authorization'] = 'Bearer ${config.key}';
         final response =

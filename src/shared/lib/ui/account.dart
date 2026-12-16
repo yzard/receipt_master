@@ -79,7 +79,26 @@ class _AccountGateState extends State<AccountGate> {
         final scopeAccount = account;
         final cacheKey = sha256.convert(utf8.encode(account!));
         final root = '${widget.store.cacheRoot}/accounts/$cacheKey';
-        Directory(root).createSync(recursive: true);
+        final cache = Directory(root);
+        if (!cache.existsSync() &&
+            widget.session.endpoint == 'https://app.zhuoyin.info/receipts/') {
+          for (final old in [
+            'https://receipts.zhuoyin.info/',
+            'https://receipts.zhuoyin.info',
+          ]) {
+            final previousKey = sha256.convert(
+              utf8.encode("$old|${user['user_id']}"),
+            );
+            final previous = Directory(
+              '${widget.store.cacheRoot}/accounts/$previousKey',
+            );
+            if (previous.existsSync()) {
+              previous.renameSync(root);
+              break;
+            }
+          }
+        }
+        cache.createSync(recursive: true);
         Future<BackendConnection> connection(String? rejectedToken) async {
           if ('${widget.session.endpoint}|${widget.session.user?['user_id']}' !=
               scopeAccount) {

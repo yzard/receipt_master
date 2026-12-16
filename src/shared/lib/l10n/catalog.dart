@@ -106,7 +106,9 @@ class TranslationCatalog extends ChangeNotifier {
     required http.Client client,
     required String cacheRoot,
   }) {
-    final base = origin.replace(path: '/', query: '', fragment: '');
+    final base = origin.path.endsWith('/')
+        ? origin
+        : origin.replace(path: '${origin.path}/');
     final key = base.toString();
     _retry = () => load(origin: origin, client: client, cacheRoot: cacheRoot);
     if (_activeOrigin != key) {
@@ -143,7 +145,7 @@ class TranslationCatalog extends ChangeNotifier {
     try {
       final response = await client
           .post(
-            origin.resolve('/api/v1/localizations/get'),
+            origin.resolve('api/v1/localizations/get'),
             headers: {'Content-Type': 'application/json'},
             body: '{}',
           )

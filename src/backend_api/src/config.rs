@@ -10,6 +10,8 @@ pub struct Config {
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct General {
+    #[serde(default)]
+    pub base_url: String,
     pub host: IpAddr,
     pub port: u16,
     pub jwt_secret: String,
@@ -35,7 +37,24 @@ pub struct Inference {
 }
 impl Config {
     pub fn parse(text: &str) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
-        let c: Self = toml::from_str(text)?;
+        let mut c: Self = toml::from_str(text)?;
+        let path = c
+            .general
+            .base_url
+            .strip_suffix('/')
+            .unwrap_or(&c.general.base_url);
+        if !path.is_empty()
+            && (!path.starts_with('/')
+                || path[1..].split('/').any(|part| {
+                    part.is_empty()
+                        || !part
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+                }))
+        {
+            return Err("general.base_url must be a path such as /receipts".into());
+        }
+        c.general.base_url = path.to_owned();
         let url = reqwest::Url::parse(&c.inference.base_url)?;
         if !matches!(url.scheme(), "http" | "https")
             || url.host_str().is_none()

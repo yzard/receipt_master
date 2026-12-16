@@ -493,7 +493,7 @@ pub fn cookie(headers: &HeaderMap, name: &str) -> Option<String> {
             (k == name).then(|| v.to_owned())
         })
 }
-fn cookies(mut data: Value, headers: &HeaderMap) -> Response {
+fn cookies(mut data: Value, headers: &HeaderMap, base: &str) -> Response {
     let secure = headers
         .get("origin")
         .and_then(|v| v.to_str().ok())
@@ -513,15 +513,15 @@ fn cookies(mut data: Value, headers: &HeaderMap) -> Response {
     ] {
         if let Some(token) = data[key].as_str() {
             values.push(format!(
-                "{name}={token}; Path={path}; HttpOnly; SameSite=Strict; Max-Age={age}{}",
+                "{name}={token}; Path={base}{path}; HttpOnly; SameSite=Strict; Max-Age={age}{}",
                 if secure { "; Secure" } else { "" }
             ));
         }
     }
     if data.get("clear").is_some() {
         values = vec![
-            "rm_access=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0".into(),
-            "rm_refresh=; Path=/api/auth; HttpOnly; SameSite=Strict; Max-Age=0".into(),
+            format!("rm_access=; Path={base}/; HttpOnly; SameSite=Strict; Max-Age=0"),
+            format!("rm_refresh=; Path={base}/api/auth; HttpOnly; SameSite=Strict; Max-Age=0"),
         ];
     }
     // Browser JavaScript never receives the persistent refresh credential.
@@ -586,7 +586,7 @@ pub async fn login(
     })
     .await
     .map_err(db::io_error)??;
-    Ok(cookies(data, &headers))
+    Ok(cookies(data, &headers, &state.config.general.base_url))
 }
 pub async fn refresh(
     AxumState(state): AxumState<Arc<State>>,
@@ -604,7 +604,7 @@ pub async fn refresh(
     })
     .await
     .map_err(db::io_error)??;
-    Ok(cookies(data, &headers))
+    Ok(cookies(data, &headers, &state.config.general.base_url))
 }
 pub async fn me(Extension(user): Extension<Principal>) -> Json<Principal> {
     Json(user)
@@ -637,7 +637,7 @@ pub async fn change(
     })
     .await
     .map_err(db::io_error)??;
-    Ok(cookies(data, &headers))
+    Ok(cookies(data, &headers, &state.config.general.base_url))
 }
 pub async fn logout(
     AxumState(state): AxumState<Arc<State>>,
@@ -665,7 +665,11 @@ pub async fn logout(
     })
     .await
     .map_err(db::io_error)??;
-    Ok(cookies(json!({"clear":true}), &headers))
+    Ok(cookies(
+        json!({"clear":true}),
+        &headers,
+        &state.config.general.base_url,
+    ))
 }
 pub async fn list_users(
     AxumState(state): AxumState<Arc<State>>,

@@ -53,7 +53,7 @@ void main() {
   test(
     'updates use the saved authenticated server after an APK upgrade',
     () async {
-      final savedOrigin = Uri.parse('https://previous.example.test/');
+      final savedOrigin = Uri.parse('https://previous.example.test/receipts/');
       final paths = <String>[];
       final client = MockClient((request) async {
         expect(request.url.origin, savedOrigin.origin);
@@ -67,7 +67,10 @@ void main() {
         final response = await downloads.get(path);
         await response.stream.drain<void>();
       }
-      expect(paths, ['/android-update.json', '/updates/${'a' * 64}.apk']);
+      expect(paths, [
+        '/receipts/android-update.json',
+        '/receipts/updates/${'a' * 64}.apk',
+      ]);
     },
   );
   test(

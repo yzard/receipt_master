@@ -1,3 +1,4 @@
+import { storageKey } from "./base";
 import { api, emptyReceipt, zone, Row } from "./api";
 import { newId } from "./id";
 export type Submission = {
@@ -13,7 +14,7 @@ export type Submission = {
 let opening: Promise<IDBDatabase> | null = null;
 function database() {
   return (opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("receipt-master-uploads", 1);
+    const request = indexedDB.open(storageKey("receipt-master-uploads"), 1);
     request.onupgradeneeded = () =>
       request.result.createObjectStore("submissions", { keyPath: "id" });
     request.onsuccess = () => resolve(request.result);
