@@ -1,5 +1,9 @@
 use serde::Deserialize;
-use std::{net::IpAddr, path::PathBuf};
+use std::{
+    io::Write,
+    net::IpAddr,
+    path::{Path, PathBuf},
+};
 
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -35,26 +39,66 @@ pub struct Inference {
     pub seed: i64,
     pub thinking: Option<bool>,
 }
+fn normalize_base_url(value: &str) -> Result<&str, &'static str> {
+    let path = value.strip_suffix('/').unwrap_or(value);
+    if !path.is_empty()
+        && (!path.starts_with('/')
+            || path[1..].split('/').any(|part| {
+                part.is_empty()
+                    || !part
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+            }))
+    {
+        return Err("general.base_url must be a path such as /receipts");
+    }
+    Ok(path)
+}
+
 impl Config {
+    pub fn load(
+        path: &Path,
+        base_url: Option<&str>,
+    ) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
+        let text = std::fs::read_to_string(path)?;
+        let Some(value) = base_url else {
+            return Self::parse(&text);
+        };
+        let base = normalize_base_url(value)
+            .map_err(|_| "Invalid BASE_URL: expected a path such as /receipts")?;
+        let mut document = text
+            .parse::<toml_edit::DocumentMut>()
+            .map_err(|_| "Invalid TOML in config.toml")?;
+        let general = document
+            .get_mut("general")
+            .and_then(toml_edit::Item::as_table_like_mut)
+            .ok_or("Missing [general] in config.toml")?;
+        if general.get("base_url").and_then(toml_edit::Item::as_str) == Some(base) {
+            return Self::parse(&text);
+        }
+        let mut replacement = toml_edit::Value::from(base);
+        if let Some(previous) = general.get("base_url").and_then(toml_edit::Item::as_value) {
+            *replacement.decor_mut() = previous.decor().clone();
+        }
+        if let Some(item) = general.get_mut("base_url") {
+            *item = toml_edit::Item::Value(replacement);
+        } else {
+            general.insert("base_url", toml_edit::Item::Value(replacement));
+        }
+        let updated = document.to_string();
+        let config = Self::parse(&updated)?;
+        // Same-directory rename keeps the previous configuration intact on failure.
+        let mut pending =
+            tempfile::NamedTempFile::new_in(path.parent().ok_or("Missing config directory")?)?;
+        pending.write_all(updated.as_bytes())?;
+        pending.as_file().sync_all()?;
+        pending.persist(path)?;
+        Ok(config)
+    }
+
     pub fn parse(text: &str) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
         let mut c: Self = toml::from_str(text)?;
-        let path = c
-            .general
-            .base_url
-            .strip_suffix('/')
-            .unwrap_or(&c.general.base_url);
-        if !path.is_empty()
-            && (!path.starts_with('/')
-                || path[1..].split('/').any(|part| {
-                    part.is_empty()
-                        || !part
-                            .bytes()
-                            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-                }))
-        {
-            return Err("general.base_url must be a path such as /receipts".into());
-        }
-        c.general.base_url = path.to_owned();
+        c.general.base_url = normalize_base_url(&c.general.base_url)?.to_owned();
         let url = reqwest::Url::parse(&c.inference.base_url)?;
         if !matches!(url.scheme(), "http" | "https")
             || url.host_str().is_none()

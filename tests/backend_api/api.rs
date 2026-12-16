@@ -18,6 +18,47 @@ fn configured_template() -> String {
         .replacen("jwt_secret = \"\"", &format!("jwt_secret = \"{KEY}\""), 1)
         .replacen("api_key = \"\"", &format!("api_key = \"{OCR_KEY}\""), 1)
 }
+#[test]
+fn base_url_startup_updates_only_the_mount_and_preserves_existing_config() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("config.toml");
+    let template = configured_template();
+    std::fs::write(&file, &template).unwrap();
+    Config::load(&file, Some("/receipts/")).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        template.replacen("base_url = \"\"", "base_url = \"/receipts\"", 1)
+    );
+    let original = template.replacen("base_url = \"\"\n", "", 1);
+    std::fs::write(&file, &original).unwrap();
+    let config = Config::load(&file, None).unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), original);
+    let mounted = Config::load(&file, Some("/receipts/")).unwrap();
+    assert_eq!(mounted.general.base_url, "/receipts");
+    assert_eq!(mounted.inference.base_url, config.inference.base_url);
+    assert_eq!(mounted.general.jwt_secret, config.general.jwt_secret);
+    let saved = std::fs::read_to_string(&file).unwrap();
+    assert_eq!(saved.matches("base_url = \"/receipts\"").count(), 1);
+    assert_eq!(
+        Config::load(&file, None).unwrap().general.base_url,
+        "/receipts"
+    );
+    for invalid in ["https://example.test", "/../x", "//host", "/a\nb"] {
+        assert!(Config::load(&file, Some(invalid)).is_err());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), saved);
+    }
+    Config::load(&file, Some("/receipts")).unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), saved);
+    for root in ["/", ""] {
+        Config::load(&file, Some("/new")).unwrap();
+        assert_eq!(
+            Config::load(&file, Some(root)).unwrap().general.base_url,
+            ""
+        );
+        assert_eq!(Config::load(&file, None).unwrap().general.base_url, "");
+    }
+}
+
 #[tokio::test]
 async fn base_url_mounts_the_entire_service() {
     let template = configured_template();

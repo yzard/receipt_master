@@ -12,8 +12,10 @@ parser.add_argument('--root', type=Path, required=True)
 parser.add_argument('--host', required=True)
 args = parser.parse_args()
 config = json.load(sys.stdin)
-port = config['services']['backend_api']['ports'][0]
-endpoint = os.environ.get('RECEIPT_BACKEND_ENDPOINT') or f'http://{args.host}:{port["published"]}/'
+service = config['services']['backend_api']
+port = service['ports'][0]
+base = (service.get('environment', {}).get('BASE_URL') or '').rstrip('/')
+endpoint = os.environ.get('RECEIPT_BACKEND_ENDPOINT') or f'http://{args.host}:{port["published"]}{base}/'
 url = urlparse(endpoint)
 if (
     url.scheme not in ('http', 'https')

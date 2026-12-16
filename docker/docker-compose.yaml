@@ -4,12 +4,13 @@ services:
     init: true
     stop_grace_period: 40s
     healthcheck:
-      test: [CMD, curl, --fail, --silent, http://127.0.0.1:8000/health]
+      test: ["CMD-SHELL", 'curl --fail --silent "http://127.0.0.1:8000$${BASE_URL%/}/health"']
       interval: 10s
       timeout: 6s
       retries: 10
     image: receipt-master-backend-api:latest
     environment:
+      - BASE_URL
       - PUID=${PUID:?Set PUID to the host user ID}
       - PGID=${PGID:?Set PGID to the host group ID}
       - RESET_ADMIN_PASSWORD=${RESET_ADMIN_PASSWORD:-false}

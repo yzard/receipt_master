@@ -33,6 +33,7 @@ jsonwebtoken = { version = "10.3", default-features = false, features = ["aws_lc
 jiff = { version = "1.0.3", default-features = false, features = ["std"] }
 # Use the bundled IANA 2025b data for the existing timezone contract.
 jiff-tzdb = "=0.1.4"
+toml_edit = { version = "0.23", default-features = false, features = ["parse", "display"] }
 
 [dev-dependencies]
 

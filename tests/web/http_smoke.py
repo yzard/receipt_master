@@ -95,7 +95,6 @@ def main():
         config = (
             (root / 'docker/defaults/backend_api.toml')
             .read_text()
-            .replace('base_url = ""', 'base_url = "/receipts"', 1)
             .replace('jwt_secret = ""', f'jwt_secret = "{secrets.token_urlsafe(32)}"')
             .replace('api_key = ""', f'api_key = "{secrets.token_urlsafe(32)}"')
             .replace('http://host.docker.internal:8080/v1', 'http://127.0.0.1:9/v1')
@@ -117,6 +116,8 @@ def main():
                 f'PUID={os.getuid()}',
                 '--env',
                 f'PGID={os.getgid()}',
+                '--env',
+                'BASE_URL=/receipts/',
                 '--env',
                 f'RESET_ADMIN_PASSWORD={str(reset).lower()}',
                 '--volume',
@@ -140,6 +141,9 @@ def main():
 
         try:
             origin = start()
+            saved_config = data / 'config.toml'
+            assert saved_config.read_text() == config.replace('base_url = ""', 'base_url = "/receipts"', 1)
+            assert saved_config.stat().st_mode & 0o777 == 0o600
             status, _, resource = Browser(origin).request('/api/v1/localizations/get', {})
             assert status == 200
             expected = json.loads((root / 'src/backend_api/resources/localizations.json').read_text())

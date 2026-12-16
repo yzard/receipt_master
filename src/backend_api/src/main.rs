@@ -17,7 +17,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if !root.is_absolute() || !root.is_dir() {
         return Err("Data directory must be an existing absolute directory".into());
     }
-    let config = Config::parse(&tokio::fs::read_to_string(root.join("config.toml")).await?)?;
+    let base_url = env::var_os("BASE_URL")
+        .map(|raw| raw.into_string().map_err(|_| "BASE_URL must be UTF-8"))
+        .transpose()?;
+    let config = Config::load(&root.join("config.toml"), base_url.as_deref())?;
     let address = (config.general.host, config.general.port);
     let database_root = root.clone();
     tokio::task::spawn_blocking(move || {

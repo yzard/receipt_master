@@ -7,6 +7,12 @@ fi
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 export PUID="$(id -u)" PGID="$(id -g)"
 mkdir -p "$project_dir/playground/backend_api"
+if [[ -z "${BASE_URL+x}" && -f "$project_dir/playground/backend_api/config.toml" ]]; then
+  BASE_URL="$(python3 -c 'import sys, tomllib
+with open(sys.argv[1], "rb") as config:
+    print(tomllib.load(config)["general"].get("base_url", ""))' "$project_dir/playground/backend_api/config.toml")"
+  export BASE_URL
+fi
 "$project_dir/build_docker.sh"
 # Discover host addresses, excluding Docker bridges and virtual container interfaces.
 receipt_host_ips=""
@@ -25,22 +31,24 @@ import os
 import sys
 
 config = json.load(sys.stdin)
-ports = config["services"]["backend_api"]["ports"]
+service = config["services"]["backend_api"]
+base = (service["environment"].get("BASE_URL") or "").rstrip("/")
+ports = service["ports"]
 if len(ports) != 1 or ports[0]["host_ip"] != "0.0.0.0" or ports[0]["protocol"] != "tcp":
     raise SystemExit("backend_api must publish one TCP port on 0.0.0.0")
 port, target = ports[0]["published"], ports[0]["target"]
 print(f"\nAPI mapping: 0.0.0.0:{port} -> backend_api:{target}")
 print("Access URLs (the model loads on the first task):")
-print(f"  Web:          http://localhost:{port}/")
-print(f"  Local health: http://localhost:{port}/health")
+print(f"  Web:          http://localhost:{port}{base}/")
+print(f"  Local health: http://localhost:{port}{base}/health")
 addresses = os.environ["RECEIPT_HOST_IPS"].split()
 for address in addresses:
-    print(f"  Network Web:    http://{address}:{port}/")
-    print(f"  Network health: http://{address}:{port}/health")
-    print(f"  APK:            http://{address}:{port}/receipt_master.apk")
+    print(f"  Network Web:    http://{address}:{port}{base}/")
+    print(f"  Network health: http://{address}:{port}{base}/health")
+    print(f"  APK:            http://{address}:{port}{base}/receipt_master.apk")
 if not addresses:
     print(f"  Host IP could not be detected; use your host IP with port {port}.")
-    print(f"  Local APK: http://localhost:{port}/receipt_master.apk")
+    print(f"  Local APK: http://localhost:{port}{base}/receipt_master.apk")
 print("Use the address on the same network as your device. Ctrl+C stops the services.\n")
 '
 
