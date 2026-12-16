@@ -37,6 +37,8 @@ jobs:
           sha256sum -c SHA256SUMS
           test -s receipt-master-arm64.apk
           test -s receipt-master-x86_64.apk
+          # Only list files distributed by GitHub Releases.
+          sha256sum receipt-master-arm64.apk receipt-master-x86_64.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: signed-android
