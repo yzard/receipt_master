@@ -1,4 +1,8 @@
-当前运行路径为 Qwen3.8/NInfer；旧双 OCR/parser 代码已删除。下文相关运行命令仅为历史记录；候选评分 `candidate_comparison_benchmark` 只支持 `candidate`。生产字段适配回归见 `tests/backend_api/api.rs`。
+当前识别由 API 调用[共享推理服务](../../../docs/shared_inference.md)。比较提示词时固定模型、参数、样本、顺序和旋转，分别检查 JSON 解析、结构校验和字段准确性。生产字段适配回归见 `tests/backend_api/api.rs`。
+
+## 历史运行环境与评测记录
+
+当时运行路径为 Qwen3.8/NInfer；旧双 OCR/parser 代码已删除。下文相关运行命令仅为历史记录；候选评分 `candidate_comparison_benchmark` 只支持 `candidate`。生产字段适配回归见 `tests/backend_api/api.rs`。
 
 最新复测：[Hualian/TOTAL 提示与 thinking](../../../docs/ninfer_prompt_thinking_evaluation.md)。注意 JSON 可解析与后端 schema 接受率分别计分。
 

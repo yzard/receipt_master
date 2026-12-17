@@ -4,6 +4,12 @@ Receipt Master 只构建和运行 `backend_api`。API 保留认证、数据库�
 
 共享服务由 `desk:/home/zyin/dev/local_llm` 管理，与其他项目共用。该代理负责 Basalt 模型加载、空闲卸载和跨项目资源管理。Receipt Master 不启动、停止或下载模型。
 
+## 提示词验证
+
+仓库中的 `docker/defaults/prompt.toml` 用于初始化。已有部署从 `/data/prompt.toml` 读取配置，更新镜像会保留操作员的修改。测试前先确认加载的版本。
+
+比较两个版本时，记录实际加载的提示词、模型、推理参数和脱敏样本编号。保持图片顺序和预处理一致，分别检查原始响应、解析结果和最终保存的字段。若仅用固定响应验证了解析逻辑，明确标注尚未进行模型对比。
+
 ## 配置和迁移
 
 先备份 `/data/config.toml`。保留 `[general]`（特别是 `jwt_secret`）、数据库、账号、原始照片和 `/data/prompt.toml`。删除旧 `[ocr]`，从 `docker/defaults/backend_api.toml` 复制完整 `[inference]`：

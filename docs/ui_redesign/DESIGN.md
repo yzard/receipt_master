@@ -1,6 +1,6 @@
 # Receipt Master UI redesign: "Ledger"
 
-Status: design spec, ready for implementation. Audience: the engineer implementing it (Codex).
+Use this specification for the screen being changed. Compare the same task before and after the change with the same locale, theme and receipt. Check §9 for behavior covered by tests.
 Companion mockups: [`web_mockup.html`](web_mockup.html) and [`android_mockup.html`](android_mockup.html). Open them directly in a browser; both use a toggle to show light and dark.
 
 This is a visual and layout refresh only. Every API call, flow, element behavior, accessible name and localization key stays the same. Where this spec asks for a JSX or widget change, the change is limited to wrappers, class names, ordering or style. It never touches data flow. §9 lists what the existing tests pin; read it before you touch a screen.

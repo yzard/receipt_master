@@ -333,7 +333,7 @@ async fn recognize_inner(
                         arithmetic_reviewed = true;
                         messages.push(json!({"role":"assistant","content":data.to_string()}));
                         messages.push(json!({"role":"user","content":format!(
-                            "Arithmetic review: the extracted line sum is {sum} thousandths but the printed total is {total} thousandths of {}. Reread ALL original photos once, especially separate bottle/container deposits (RV, CRV), right-column amounts, omitted or duplicated rows, discounts and tax. Return a COMPLETE corrected JSON object using the same schema. Preserve printed amounts; never invent a balancing charge or change the total merely to force agreement. If the discrepancy cannot be resolved from the photos, keep the supported values and explain in review_notes.",
+                            "Arithmetic review: the extracted line sum is {sum} thousandths but the printed total is {total} thousandths of {}. Recheck all original photos once. Match each disputed line to its printed evidence, especially separate bottle/container deposits (RV, CRV), right-column amounts, omitted or duplicated rows, discounts and tax. Return the complete corrected JSON object using the same schema. Preserve printed amounts. Never invent a balancing charge or change the total merely to force agreement. If the discrepancy cannot be resolved from the photos, keep the supported values and explain in review_notes.",
                             data["currency"].as_str().unwrap_or("")
                         )}));
                         continue;
