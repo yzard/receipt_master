@@ -37,7 +37,7 @@
 
 ## 构建与发布
 
-- 每次推送分支或标签时，[Actions](.github/workflows/release-apk.yml) 会运行测试，构建并发布签名 APK 和 SHA-256 校验文件。
+- 正式 APK 通过 GitHub 发布。推送到 `main`（纯文档和许可证更新除外）或在该分支手动运行时，[Actions](.github/workflows/release-apk.yml) 会运行测试，构建并发布签名 APK 和 SHA-256 校验文件。
 - Android 手机通常选 `arm64`，兼容的模拟器选 `x86_64`。自行构建和 GitHub 发布版的签名可能不同。
-- Fork 后需配置 Actions 密钥 `RECEIPT_ANDROID_KEYSTORE`（Base64 编码的项目签名文件），可用仓库变量 `RECEIPT_BACKEND_ENDPOINT` 指定默认服务地址。
+- Fork 后需配置 Actions 密钥 `RECEIPT_ANDROID_KEYSTORE`（Base64 编码的原签名文件）。发布时校验包名、版本码、V2/V3 签名及原证书指纹。Fork 独立发行需在 `docker/android_release.py` 中配置自己的证书指纹，可用仓库变量 `RECEIPT_BACKEND_ENDPOINT` 指定默认服务地址。
 - `./build_docker.sh` 构建包含 Web 和 APK 的 API 镜像。[iOS 构建](docs/ios_validation.md) 需要 macOS、Xcode 和 Flutter。

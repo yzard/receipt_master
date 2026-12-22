@@ -12,6 +12,23 @@ spec.loader.exec_module(release)
 
 
 class ReleaseTest(unittest.TestCase):
+    def test_official_signature_requires_both_schemes_and_the_existing_certificate(self):
+        pin = '9b7a22c67be5cdcd925dce8d1525399c0688c92491687898b06c785185ff6bcd'
+        report = (
+            'Verified using v2 scheme (APK Signature Scheme v2): true\n'
+            'Verified using v3 scheme (APK Signature Scheme v3): true\n'
+            f'Signer #1 certificate SHA-256 digest: {pin}\n'
+        )
+        release.verify_signature(report, True)
+        for invalid in (
+            report.replace('v2 scheme', 'v1 scheme'),
+            report.replace('v3 scheme', 'v3.1 scheme'),
+            report.replace(pin, '0' * 64),
+            report + f'Signer #2 certificate SHA-256 digest: {pin}\n',
+        ):
+            with self.assertRaises(ValueError):
+                release.verify_signature(invalid, True)
+
     def test_unchanged_inputs_and_bytes_reuse_version_and_changed_bytes_bump(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -29,11 +29,21 @@ android {
         versionName = flutter.versionName
     }
 
+    val legacySigning = signingConfigs.getByName("debug")
+    signingConfigs {
+        create("release") {
+            // Preserve the existing keystore format, alias and credentials.
+            initWith(legacySigning)
+            storeFile = file("/run/secrets/receipt.keystore")
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

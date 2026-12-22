@@ -79,14 +79,37 @@ def choose(root, bootstrap, signer):
     print(number)
 
 
+def verify_signature(report: str, official: bool) -> None:
+    for scheme in (2, 3):
+        if not re.search(rf'^Verified using v{scheme} scheme .*: true$', report, re.MULTILINE):
+            raise ValueError(f'Missing APK v{scheme} signature')
+    signers = re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})$', report, re.MULTILINE)
+    if len(signers) != 1:
+        raise ValueError('Expected exactly one APK signer')
+    if official and signers[0] != '9b7a22c67be5cdcd925dce8d1525399c0688c92491687898b06c785185ff6bcd':
+        raise ValueError('Receipt Master signing certificate changed')
+
+
 def describe(artifacts, aapt, number):
     variants = {}
+    reports = []
+    official = os.environ.get('OFFICIAL_RELEASE') == 'true'
     for abi, filename in [('arm64-v8a', 'receipt-master-arm64.apk'), ('x86_64', 'receipt-master-x86_64.apk')]:
         path = artifacts / filename
         info = subprocess.check_output([aapt, 'dump', 'badging', str(path)], text=True)
         package = re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", info)
         if not package or package[1] != 'com.receiptmaster.receipt_master':
             raise ValueError('Invalid APK package metadata')
+        expected_code = number + (2000 if abi == 'arm64-v8a' else 4000)
+        if 'application-debuggable' in info or int(package[2]) != expected_code:
+            raise ValueError(f'Invalid release APK flags or version code for {abi}')
+        if official and number <= 100010:
+            raise ValueError('APK build number must advance beyond the previous release')
+        report = subprocess.check_output(
+            [Path(aapt).with_name('apksigner'), 'verify', '--verbose', '--print-certs', path], text=True
+        )
+        verify_signature(report, official)
+        reports.append(filename + '\n' + report)
         sha = digest(path)
         variants[abi] = {
             'package_name': package[1],
@@ -97,6 +120,7 @@ def describe(artifacts, aapt, number):
             'path': f'/updates/{sha}.apk',
             'file': filename,
         }
+    (artifacts / 'APK-VERIFICATION.txt').write_text(''.join(reports))
     atomic_json(artifacts / 'android-update.json', {'schema_version': 1, 'build_number': number, 'variants': variants})
 
 
