@@ -43,7 +43,9 @@ android {
     buildTypes {
         release {
             isDebuggable = false
-            signingConfig = signingConfigs.getByName("release")
+            if (System.getenv("UNSIGNED") != "true") {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 }

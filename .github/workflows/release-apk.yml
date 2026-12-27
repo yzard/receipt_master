@@ -11,6 +11,70 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main' && !github.event.deleted
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build both unsigned release variants
+        env:
+          RECEIPT_BACKEND_ENDPOINT: ${{ vars.RECEIPT_BACKEND_ENDPOINT || 'https://receipts.example.com/' }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/mobile-config
+          jq -n --arg endpoint "$RECEIPT_BACKEND_ENDPOINT" '{endpoint: $endpoint}' > build/mobile-config/backend_defaults.json
+          ./build_android.sh --unsigned
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-android
+          path: |
+            build/unsigned/receipt-master-*.apk
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: android-release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-android
+          path: unsigned
+      - name: Sign both Android variants
+        env:
+          STORE_PASSWORD: ${{ secrets.RECEIPT_ANDROID_KEYSTORE_PASSWORD }}
+          KEYSTORE: ${{ secrets.RECEIPT_ANDROID_KEYSTORE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/receipt.XXXXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "${KEYSTORE:?Missing signing key}" | base64 --decode > "$key"
+          unset KEYSTORE
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          mkdir signed
+          for abi in arm64 x86_64; do
+            apk="receipt-master-$abi.apk"
+            "$signer" sign --ks "$key" --ks-pass env:STORE_PASSWORD --ks-key-alias androiddebugkey \
+              --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false \
+              --out "signed/$apk" "unsigned/$apk"
+            "$signer" verify "signed/$apk"
+          done
+          (cd signed && sha256sum ./*.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-packages
+          path: |
+            signed/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  package:
+    needs: sign
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
@@ -18,24 +82,15 @@ jobs:
       RECEIPT_OFFICIAL_RELEASE: 'true'
       RECEIPT_BACKEND_ENDPOINT: ${{ vars.RECEIPT_BACKEND_ENDPOINT || 'https://receipts.example.com/' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@v3
-      - name: Prepare the signing identity and build number
-        env:
-          KEYSTORE: ${{ secrets.RECEIPT_ANDROID_KEYSTORE }}
-        run: |
-          set -euo pipefail
-          umask 077
-          mkdir -p build/mobile-config playground
-          test -n "$KEYSTORE"
-          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/receipt-release.keystore"
-          test -s "$RUNNER_TEMP/receipt-release.keystore"
-          jq -n --arg endpoint "$RECEIPT_BACKEND_ENDPOINT" '{endpoint: $endpoint}' > build/mobile-config/backend_defaults.json
-          # The release tool increments the previous number on a fresh checkout.
-          printf '{"build_number":%d}\n' "$((100000 + GITHUB_RUN_NUMBER - 1))" > playground/android-release-state.json
-      - name: Build Android, Web and API, scan and publish to GHCR
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-packages
+          path: build/android-staging
+      - name: Build Web and API, scan and publish to GHCR
         env:
           GHCR_TOKEN: ${{ github.token }}
         run: |
@@ -45,9 +100,6 @@ jobs:
           trap 'docker logout ghcr.io' EXIT
           ./build_docker.sh --publish github --username "$GITHUB_REPOSITORY_OWNER"
           docker image inspect receipt-master-backend-api:latest --format '{{.Id}}'
-      - name: Remove signing material
-        if: always()
-        run: rm -f "$RUNNER_TEMP/receipt-release.keystore"
       - name: Verify packages
         working-directory: build/mobile
         run: |
@@ -56,7 +108,7 @@ jobs:
           test -s receipt-master-x86_64.apk
           # Only list files distributed by GitHub Releases.
           sha256sum receipt-master-arm64.apk receipt-master-x86_64.apk > SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed-android
           path: |
@@ -67,12 +119,12 @@ jobs:
           overwrite: true
           if-no-files-found: error
   release:
-    needs: build
+    needs: package
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: signed-android
           path: packages

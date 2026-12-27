@@ -55,14 +55,14 @@ COPY build_docker.sh build_ios.sh build_android.sh /workspace/
 COPY tests/docker/ /workspace/tests/docker/
 RUN python3 -m unittest discover -s /workspace/tests/docker
 ARG ANDROID_BUILD_NUMBER
-ARG OFFICIAL_RELEASE=false
+ARG UNSIGNED=false
 ARG MOBILE_CONFIG_FINGERPRINT
 ARG SIGNING_FINGERPRINT
-RUN test -n "$SIGNING_FINGERPRINT" && mkdir -p /root/.android
+RUN (test "$UNSIGNED" = true || test -n "$SIGNING_FINGERPRINT") && mkdir -p /root/.android
 # The existing signing key is supplied as a secret, never copied into a layer.
 RUN --mount=type=cache,target=/root/.pub-cache,sharing=locked \
     --mount=type=cache,target=/root/.gradle,sharing=locked \
-    --mount=type=secret,id=android_release_key,target=/run/secrets/receipt.keystore,required=true \
+    --mount=type=secret,id=android_release_key,target=/run/secrets/receipt.keystore,required=false \
     --mount=type=secret,id=mobile_defaults,target=/run/secrets/mobile_defaults,required=true \
     test -n "$MOBILE_CONFIG_FINGERPRINT" \
     && python3 /apply_mobile_defaults.py /run/secrets/mobile_defaults \
@@ -71,7 +71,7 @@ RUN --mount=type=cache,target=/root/.pub-cache,sharing=locked \
     && mkdir /artifacts \
     && cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk /artifacts/receipt-master-arm64.apk \
     && cp build/app/outputs/flutter-apk/app-x86_64-release.apk /artifacts/receipt-master-x86_64.apk \
-    && python3 /workspace/docker/android_release.py describe --artifacts /artifacts --aapt "$ANDROID_HOME/build-tools/36.0.0/aapt2" --number "$ANDROID_BUILD_NUMBER" \
+    && if [ "$UNSIGNED" != true ]; then python3 /workspace/docker/android_release.py describe --artifacts /artifacts --aapt "$ANDROID_HOME/build-tools/36.0.0/aapt2" --number "$ANDROID_BUILD_NUMBER"; else true; fi \
     && cd /artifacts \
     && sha256sum *.apk > SHA256SUMS
 
